@@ -1,0 +1,854 @@
+{
+  "schema_version": 1,
+  "plugin_id": "org.rackforge.organ",
+  "symbols": [
+    {
+      "id": "organ",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M1 1H19V3H1Z M3 3H5V6H3Z M7 3H9V5H7Z M11 3H13V6H11Z M15 3H17V5H15Z\"/><path fill-rule=\"evenodd\" d=\"M1 7h18v6H1Z M4 7h2v4H4Z M8 7h2v4H8Z M14 7h2v4H14Z\"/><path fill-rule=\"evenodd\" d=\"M1 15H19V18H1Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M2 1H28V3H2Z M3 3H6V8H3Z M8 3H11V5H8Z M13 3H16V7H13Z M18 3H21V5H18Z M23 3H26V8H23Z\"/><path fill-rule=\"evenodd\" d=\"M1 9h28v9H1Z M4 9h2v6H4Z M8 9h2v6H8Z M16 9h2v6H16Z M20 9h2v6H20Z M24 9h2v6H24Z\"/><path fill-rule=\"evenodd\" d=\"M1 20h28v2H1Z M1 22h2v5H1Z M27 22h2v5H27Z M1 27h28v2H1Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M2 1H58V3H2Z M5 3h2v8h-2Z M4 11h4v4h-4Z M11 3h2v7h-2Z M10 10h4v4h-4Z M17 3h2v8h-2Z M16 11h4v4h-4Z M23 3h2v2h-2Z M22 5h4v4h-4Z M29 3h2v4h-2Z M28 7h4v4h-4Z M35 3h2v6h-2Z M34 9h4v4h-4Z M41 3h2v2h-2Z M40 5h4v4h-4Z M47 3h2v3h-2Z M46 6h4v4h-4Z M53 3h2v6h-2Z M52 9h4v4h-4Z\"/><path fill-rule=\"evenodd\" d=\"M2 18h56v18H2Z M5 18h2v11h-2ZM6 29h1v7h-1Z M9 18h2v11h-2ZM10 29h1v7h-1Z M13 18h1v18h-1Z M17 18h2v11h-2ZM18 29h1v7h-1Z M21 18h2v11h-2ZM22 29h1v7h-1Z M25 18h2v11h-2ZM26 29h1v7h-1Z M29 18h1v18h-1Z M33 18h2v11h-2ZM34 29h1v7h-1Z M37 18h2v11h-2ZM38 29h1v7h-1Z M41 18h1v18h-1Z M45 18h2v11h-2ZM46 29h1v7h-1Z M49 18h2v11h-2ZM50 29h1v7h-1Z M53 18h2v11h-2ZM54 29h1v7h-1Z\"/><path fill-rule=\"evenodd\" d=\"M2 39h56v18H2Z M4 41h52v14H4Z M5 41h2v8h-2Z M9 41h2v8h-2Z M17 41h2v8h-2Z M21 41h2v8h-2Z M25 41h2v8h-2Z M33 41h2v8h-2Z M37 41h2v8h-2Z M45 41h2v8h-2Z M49 41h2v8h-2Z M53 41h2v8h-2Z\"/></svg>"
+    },
+    {
+      "id": "lower",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M1 1H19V3H1Z M3 3H5V6H3Z M7 3H9V5H7Z M11 3H13V6H11Z M15 3H17V5H15Z\"/><path fill-rule=\"evenodd\" d=\"M1 13h18v6H1Z M4 13h2v4H4Z M8 13h2v4H8Z M14 13h2v4H14Z\"/><path fill-rule=\"evenodd\" d=\"M1 8H19V11H1Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M2 1H28V3H2Z M3 3H6V8H3Z M8 3H11V5H8Z M13 3H16V7H13Z M18 3H21V5H18Z M23 3H26V8H23Z\"/><path fill-rule=\"evenodd\" d=\"M1 9h28v2H1Z M1 11h2v5H1Z M27 11h2v5H27Z M1 16h28v2H1Z\"/><path fill-rule=\"evenodd\" d=\"M1 20h28v9H1Z M4 20h2v6H4Z M8 20h2v6H8Z M16 20h2v6H16Z M20 20h2v6H20Z M24 20h2v6H24Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M2 1H58V3H2Z M5 3h2v8h-2Z M4 11h4v4h-4Z M11 3h2v7h-2Z M10 10h4v4h-4Z M17 3h2v8h-2Z M16 11h4v4h-4Z M23 3h2v2h-2Z M22 5h4v4h-4Z M29 3h2v4h-2Z M28 7h4v4h-4Z M35 3h2v6h-2Z M34 9h4v4h-4Z M41 3h2v2h-2Z M40 5h4v4h-4Z M47 3h2v3h-2Z M46 6h4v4h-4Z M53 3h2v6h-2Z M52 9h4v4h-4Z\"/><path fill-rule=\"evenodd\" d=\"M2 18h56v18H2Z M4 20h52v14H4Z M5 20h2v8h-2Z M9 20h2v8h-2Z M17 20h2v8h-2Z M21 20h2v8h-2Z M25 20h2v8h-2Z M33 20h2v8h-2Z M37 20h2v8h-2Z M45 20h2v8h-2Z M49 20h2v8h-2Z M53 20h2v8h-2Z\"/><path fill-rule=\"evenodd\" d=\"M2 39h56v18H2Z M5 39h2v11h-2ZM6 50h1v7h-1Z M9 39h2v11h-2ZM10 50h1v7h-1Z M13 39h1v18h-1Z M17 39h2v11h-2ZM18 50h1v7h-1Z M21 39h2v11h-2ZM22 50h1v7h-1Z M25 39h2v11h-2ZM26 50h1v7h-1Z M29 39h1v18h-1Z M33 39h2v11h-2ZM34 50h1v7h-1Z M37 39h2v11h-2ZM38 50h1v7h-1Z M41 39h1v18h-1Z M45 39h2v11h-2ZM46 50h1v7h-1Z M49 39h2v11h-2ZM50 50h1v7h-1Z M53 39h2v11h-2ZM54 50h1v7h-1Z\"/></svg>"
+    },
+    {
+      "id": "pedals",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M1 2H19V5H1Z M3 6H6L4 18H0Z M9 6H11L12 18H8Z M14 6H17L20 18H16Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M3 3H27V7H3Z M4 8H7L4 27H0Z M9 8H12L11 27H7Z M14 8H17L18 27H14Z M19 8H22L24 27H20Z M24 8H27L30 27H26Z\"/><path fill-rule=\"evenodd\" d=\"M7 7H10L9 15H6Z M12 7H15V15H12Z M22 7H25L26 15H23Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M4 5H56V11H4Z M8 7H52V9H8Z\"/><path fill-rule=\"evenodd\" d=\"M7 13H11L6 54H0Z M14 13H18L15 54H9Z M21 13H25L24 54H18Z M28 13H32L33 54H27Z M35 13H39L42 54H36Z M42 13H46L51 54H45Z M49 13H53L60 54H54Z\"/><path fill-rule=\"evenodd\" d=\"M11 11H15L14 32H9Z M18 11H22L21 32H17Z M32 11H36L37 32H33Z M39 11H43L45 32H41Z M46 11H50L53 32H49Z\"/></svg>"
+    },
+    {
+      "id": "generator",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M10 2C21 2 21 18 10 18C-1 18 -1 2 10 2Z M10 6C5 6 5 14 10 14C15 14 15 6 10 6Z\"/><path fill-rule=\"evenodd\" d=\"M8 0H12V4H8Z M8 16H12V20H8Z M0 8H4V12H0Z M16 8H20V12H16Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path d=\"M13 1H17V6H13Z M13 24H17V29H13Z M1 13H6V17H1Z M24 13H29V17H24Z M4 7L7 4L11 8L8 11Z M19 22L22 19L26 23L23 26Z M4 23L8 19L11 22L7 26Z M19 8L23 4L26 7L22 11Z\"/><path d=\"M15 4C30 4 30 26 15 26C0 26 0 4 15 4Z M15 8C5 8 5 22 15 22C25 22 25 8 15 8Z\"/><path d=\"M12 13H18V17H12Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M26 51L27 59L33 59L34 51Z M16 46.2L12.9 53.6L18.1 56.6L23 50.2Z M9.8 37L3.4 41.9L6.4 47.1L13.8 44Z M9 26L1 27L1 33L9 34Z M13.8 16L6.4 12.9L3.4 18.1L9.8 23Z M23 9.8L18.1 3.4L12.9 6.4L16 13.8Z M34 9L33 1L27 1L26 9Z M44 13.8L47.1 6.4L41.9 3.4L37 9.8Z M50.2 23L56.6 18.1L53.6 12.9L46.2 16Z M51 34L59 33L59 27L51 26Z M46.2 44L53.6 47.1L56.6 41.9L50.2 37Z M37 50.2L41.9 56.6L47.1 53.6L44 46.2Z\"/><path fill-rule=\"evenodd\" d=\"M30 7C61 7 61 53 30 53C-1 53 -1 7 30 7Z M30 12C6 12 6 48 30 48C54 48 54 12 30 12Z\"/><path fill-rule=\"evenodd\" d=\"M30 21C42 21 42 39 30 39C18 39 18 21 30 21Z M27 27H33V33H27Z M28 13H32V18H28Z M28 42H32V47H28Z M13 28H18V32H13Z M42 28H47V32H42Z\"/></svg>"
+    },
+    {
+      "id": "electronics",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M4 7Q4 1 10 1Q16 1 16 7V16H4Z M7 7Q7 4 10 4Q13 4 13 7V13H7Z M6 16H9V20H6Z M11 16H14V20H11Z\"/><path fill-rule=\"evenodd\" d=\"M9 7H11V13H9Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M6 10Q6 1 15 1Q24 1 24 10V24H6Z M9 10Q9 4 15 4Q21 4 21 10V20H9Z M9 24H12V29H9Z M14 24H16V29H14Z M18 24H21V29H18Z\"/><path fill-rule=\"evenodd\" d=\"M11 10H13V17H11Z M17 10H19V17H17Z M13 8H17V10H13Z M13 17H17V20H13Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M13 19Q13 4 27 4L30 0L33 4Q47 4 47 19V49H13Z M16 19Q16 7 30 7Q44 7 44 19V41H16Z M16 44H44V46H16Z M17 49H21V57H17Z M24 49H28V59H24Z M32 49H36V59H32Z M39 49H43V57H39Z\"/><path fill-rule=\"evenodd\" d=\"M19 19H24V35H19Z M36 19H41V35H36Z M24 15H36V18H24Z M24 35H36V38H24Z M26 18H28V35H26Z M32 18H34V35H32Z M29 38H31V41H29Z\"/><path fill-rule=\"evenodd\" d=\"M22 21H38V23H22Z M22 26H38V28H22Z M22 31H38V33H22Z\"/></svg>"
+    },
+    {
+      "id": "rotary",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M2 0H18V19H2Z M4 2H16V9H4Z M5 11H15V13H5Z M5 15H15V17H5Z\"/><path fill-rule=\"evenodd\" d=\"M5 3L10 5L15 3V8L10 6L5 8Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M4 1H26V28H4Z M6 3H24V13H6Z M7 16H23V18H7Z M7 20H23V22H7Z M7 24H23V26H7Z M6 28H10V30H6Z M20 28H24V30H20Z\"/><path fill-rule=\"evenodd\" d=\"M7 5L13 7H17L23 5V11L17 9H13L7 11Z M14 9H16V13H14Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M10 2H50Q53 2 53 5V55H7V5Q7 2 10 2Z M10 5H50V27H10Z M10 30H50V52H10Z M11 55H18V59H11Z M42 55H49V59H42Z\"/><path fill-rule=\"evenodd\" d=\"M12 32H48V35H12Z M12 37H48V40H12Z M12 42H48V45H12Z M12 47H48V50H12Z\"/><path fill-rule=\"evenodd\" d=\"M12 10Q18 10 27 15H33Q42 10 48 10V23Q42 23 33 18H27Q18 23 12 23Z M14 13H16V20H14Z M44 13H46V20H44Z\"/><path fill-rule=\"evenodd\" d=\"M28 18H32V25H28Z M23 23H37V27H23Z\"/></svg>"
+    },
+    {
+      "id": "brake",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M2 0H18V19H2Z M4 2H16V9H4Z M5 11H15V13H5Z M5 15H15V17H5Z\"/><path fill-rule=\"evenodd\" d=\"M7 3H9V8H7Z M11 3H13V8H11Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M4 1H26V28H4Z M6 3H24V13H6Z M7 16H23V18H7Z M7 20H23V22H7Z M7 24H23V26H7Z M6 28H10V30H6Z M20 28H24V30H20Z\"/><path fill-rule=\"evenodd\" d=\"M10 5H13V11H10Z M17 5H20V11H17Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M10 2H50Q53 2 53 5V55H7V5Q7 2 10 2Z M10 5H50V27H10Z M10 30H50V52H10Z M11 55H18V59H11Z M42 55H49V59H42Z\"/><path fill-rule=\"evenodd\" d=\"M12 32H48V35H12Z M12 37H48V40H12Z M12 42H48V45H12Z M12 47H48V50H12Z\"/><path fill-rule=\"evenodd\" d=\"M23 9H28V23H23Z M32 9H37V23H32Z M13 14H19V18H13Z M41 14H47V18H41Z\"/></svg>"
+    },
+    {
+      "id": "chorale",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M2 0H18V19H2Z M4 2H16V9H4Z M5 11H15V13H5Z M5 15H15V17H5Z\"/><path fill-rule=\"evenodd\" d=\"M5 6H10V8L15 5L10 3V4H5Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M4 1H26V28H4Z M6 3H24V13H6Z M7 16H23V18H7Z M7 20H23V22H7Z M7 24H23V26H7Z M6 28H10V30H6Z M20 28H24V30H20Z\"/><path fill-rule=\"evenodd\" d=\"M8 10Q12 3 19 6V4L23 9L17 11V9Q13 7 10 11Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M10 2H50Q53 2 53 5V55H7V5Q7 2 10 2Z M10 5H50V27H10Z M10 30H50V52H10Z M11 55H18V59H11Z M42 55H49V59H42Z\"/><path fill-rule=\"evenodd\" d=\"M12 32H48V35H12Z M12 37H48V40H12Z M12 42H48V45H12Z M12 47H48V50H12Z\"/><path fill-rule=\"evenodd\" d=\"M14 17Q20 6 36 10V7L46 14L35 17V14Q23 11 17 19Z M19 21L23 19Q33 24 42 18L45 20Q32 29 19 21Z\"/></svg>"
+    },
+    {
+      "id": "tremolo",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M2 0H18V19H2Z M4 2H16V11H4Z M5 13H15V15H5Z M5 16H15V17H5Z\"/><path fill-rule=\"evenodd\" d=\"M5 4H11V3L15 5L11 7V6H5Z M15 8H9V7L5 9L9 11V10H15Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M4 1H26V28H4Z M6 3H24V13H6Z M7 16H23V18H7Z M7 20H23V22H7Z M7 24H23V26H7Z M6 28H10V30H6Z M20 28H24V30H20Z\"/><path fill-rule=\"evenodd\" d=\"M7 7L11 4H20V3L23 6L19 8V7Z M23 9L19 12H10V13L7 10L11 8V9Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M10 2H50Q53 2 53 5V55H7V5Q7 2 10 2Z M10 5H50V27H10Z M10 30H50V52H10Z M11 55H18V59H11Z M42 55H49V59H42Z\"/><path fill-rule=\"evenodd\" d=\"M12 32H48V35H12Z M12 37H48V40H12Z M12 42H48V45H12Z M12 47H48V50H12Z\"/><path fill-rule=\"evenodd\" d=\"M14 12L21 9H37V6L47 12L37 17V14H14Z M46 20L39 23H23V26L13 20L23 15V18H46Z M11 13H13V15H11Z M47 17H49V19H47Z\"/></svg>"
+    },
+    {
+      "id": "mic",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M7 4Q7 1 10 1Q13 1 13 4V9Q13 12 10 12Q7 12 7 9Z\"/><path fill-rule=\"evenodd\" d=\"M3 7H5V9C5 16 15 16 15 9V7H17V9Q17 15 11 16V18H15V20H5V18H9V16Q3 15 3 9Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M10 6Q10 1 15 1Q20 1 20 6V13Q20 18 15 18Q10 18 10 13Z M10 6H14V8H10Z M16 6H20V8H16Z M10 10H14V12H10Z M16 10H20V12H16Z\"/><path fill-rule=\"evenodd\" d=\"M5 11H8V14C8 23 22 23 22 14V11H25V14Q25 22 17 23V26H22V29H8V26H13V23Q5 22 5 14Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M19 13Q19 2 30 2Q41 2 41 13V25Q41 36 30 36Q19 36 19 25Z M19 10h9v2h-9Z M32 10h9v2h-9Z M19 15h9v2h-9Z M32 15h9v2h-9Z M19 20h9v2h-9Z M32 20h9v2h-9Z M19 25h9v2h-9Z M32 25h9v2h-9Z\"/><path fill-rule=\"evenodd\" d=\"M11 21H15V26C15 46 45 46 45 26V21H49V26Q49 43 33 45V53H44V57H16V53H27V45Q11 43 11 26Z M7 23H11V29H7Z M49 23H53V29H49Z\"/></svg>"
+    },
+    {
+      "id": "drum",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M2 5Q2 1 10 1Q18 1 18 5V15Q18 19 10 19Q2 19 2 15Z M5 5Q5 2 10 2Q15 2 15 5Q15 7 10 7Q5 7 5 5Z M5 9L9 10V16L5 15Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M4 8Q4 1 15 1Q26 1 26 8V22Q26 29 15 29Q4 29 4 22Z M7 8Q7 4 15 4Q23 4 23 8Q23 11 15 11Q7 11 7 8Z M8 14L14 15V25L8 23Z M17 15L22 14V23L17 25Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M8 14C8 -1 52 -1 52 14V46C52 61 8 61 8 46Z M12 14C12 4 48 4 48 14C48 24 12 24 12 14Z M12 23Q30 32 48 23V26Q30 35 12 26Z M13 30L26 34V49L13 45Z M33 34L47 30V45L33 49Z\"/><path fill-rule=\"evenodd\" d=\"M23 14C23 9 37 9 37 14C37 19 23 19 23 14Z\"/></svg>"
+    },
+    {
+      "id": "model_rotary",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M1 3L10 7L19 3V14L10 10L1 14Z M8 11H12V16H8Z M5 16H15V19H5Z\"/><path fill-rule=\"evenodd\" d=\"M8 9H12V12H8Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path d=\"M1 8L12 12H18L29 8V22L18 18H12L1 22Z M13 18H17V27H13Z M8 26H22V29H8Z\"/><path d=\"M4 6Q10 0 19 3V1L26 6L18 8V6Q13 4 7 8Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M2 16Q15 17 25 25H35Q45 17 58 16V42Q45 41 35 33H25Q15 41 2 42Z M5 20H8V38H5Z M52 20H55V38H52Z M27 28H33V30H27Z\"/><path fill-rule=\"evenodd\" d=\"M27 33H33V47H27Z M21 47H39V51H21Z M16 53H44V57H16Z M10 13Q22 1 40 6V2L51 10L38 14V10Q25 6 14 15Z\"/></svg>"
+    },
+    {
+      "id": "pedal",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M1 16L7 1L19 4L13 19Z M5 14L9 5L15 7L11 16Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M2 25L12 3L28 9L18 28Z M8 22L14 7L23 11L16 24Z\"/><path fill-rule=\"evenodd\" d=\"M12 18L14 13L20 15L18 20Z M2 27L18 30L28 13V19L19 30H8Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M5 46L24 5L56 15L37 56Z M11 43L27 10L50 18L34 51Z M6 49L37 58L56 19V26L39 60L7 53Z\"/><path fill-rule=\"evenodd\" d=\"M28 13l18 6l-1 3l-18 -6Z M25.75 18l18 6l-1 3l-18 -6Z M23.5 23l18 6l-1 3l-18 -6Z M21.25 28l18 6l-1 3l-18 -6Z M19 33l18 6l-1 3l-18 -6Z M16.75 38l18 6l-1 3l-18 -6Z\"/></svg>"
+    },
+    {
+      "id": "key",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M1 3H19V17H1Z M4 3H7V12H4Z M9 3H12V12H9Z M15 3H17V12H15Z M5 12H6V17H5Z M10 12H11V17H10Z M15 12H16V17H15Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path fill-rule=\"evenodd\" d=\"M2 4H28V26H2Z M5 4H9V17H5Z M12 4H16V17H12Z M22 4H26V17H22Z M6 17H8V26H6Z M13 17H15V26H13Z M18 4H20V26H18Z M23 17H25V26H23Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M2 10H58V50H2Z M7 10h6v25h-6Z M9 35h2v15h-2Z M15 10h6v25h-6Z M17 35h2v15h-2Z M25 10H27V50H25Z M31 10h6v25h-6Z M33 35h2v15h-2Z M39 10h6v25h-6Z M41 35h2v15h-2Z M47 10h6v25h-6Z M49 35h2v15h-2Z\"/><path fill-rule=\"evenodd\" d=\"M2 5H58V8H2Z M2 52H58V55H2Z\"/></svg>"
+    },
+    {
+      "id": "wave",
+      "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M0 12L5 4H7L11 12L15 4L20 12L18 15L15 10L12 16H10L6 9L2 15Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 30 30\"><path d=\"M0 16L5 7H8L14 19L20 7H23L30 19L27 21L22 12L16 24H13L6 12L3 18Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path fill-rule=\"evenodd\" d=\"M1 30C7 5 17 5 23 30C28 47 32 47 37 30C43 5 53 5 59 30L55 32C50 13 46 13 41 32C34 56 26 56 19 32C15 13 10 13 5 32Z\"/><path fill-rule=\"evenodd\" d=\"M2 47H6V50H2Z M9 47H13V50H9Z M16 47H20V50H16Z M40 47H44V50H40Z M47 47H51V50H47Z M54 47H58V50H54Z\"/></svg>"
+    }
+  ],
+  "pages": [
+    {
+      "page": "organ",
+      "title": "Upper",
+      "layout": "portrait",
+      "accent": "gold",
+      "illustration": "@organ",
+      "controls": [
+        {
+          "parameter": "output-level",
+          "label": "Output",
+          "widget": "fader",
+          "decimals": 2
+        },
+        {
+          "parameter": "expression",
+          "label": "Expression",
+          "widget": "fader",
+          "format": "percent",
+          "frames": [
+            "@pedal"
+          ]
+        },
+        {
+          "parameter": "drawbar-16",
+          "label": "16'",
+          "drawbar": {
+            "bank": "Upper B",
+            "cap": "brown"
+          }
+        },
+        {
+          "parameter": "drawbar-5-1-3",
+          "label": "5 1/3'",
+          "drawbar": {
+            "bank": "Upper B",
+            "cap": "brown"
+          }
+        },
+        {
+          "parameter": "drawbar-8",
+          "label": "8'",
+          "drawbar": {
+            "bank": "Upper B",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "drawbar-4",
+          "label": "4'",
+          "drawbar": {
+            "bank": "Upper B",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "drawbar-2-2-3",
+          "label": "2 2/3'",
+          "drawbar": {
+            "bank": "Upper B",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "drawbar-2",
+          "label": "2'",
+          "drawbar": {
+            "bank": "Upper B",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "drawbar-1-3-5",
+          "label": "1 3/5'",
+          "drawbar": {
+            "bank": "Upper B",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "drawbar-1-1-3",
+          "label": "1 1/3'",
+          "drawbar": {
+            "bank": "Upper B",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "drawbar-1",
+          "label": "1'",
+          "drawbar": {
+            "bank": "Upper B",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "scanner-mode",
+          "label": "Scanner",
+          "frames": [
+            "@wave"
+          ]
+        },
+        {
+          "parameter": "percussion-enabled",
+          "label": "Percussion",
+          "frames": [
+            "@key"
+          ]
+        },
+        {
+          "parameter": "percussion-harmonic",
+          "label": "Harmonic",
+          "frames": [
+            "@key"
+          ]
+        },
+        {
+          "parameter": "percussion-volume",
+          "label": "Perc Level",
+          "frames": [
+            "@key"
+          ]
+        },
+        {
+          "parameter": "percussion-decay",
+          "label": "Perc Decay",
+          "frames": [
+            "@key"
+          ]
+        },
+        {
+          "parameter": "upper-scanner",
+          "label": "Vibrato",
+          "frames": [
+            "@wave"
+          ]
+        },
+        {
+          "parameter": "drawbar-a-16",
+          "label": "16'",
+          "drawbar": {
+            "bank": "Upper A#",
+            "cap": "brown"
+          }
+        },
+        {
+          "parameter": "drawbar-a-5-1-3",
+          "label": "5 1/3'",
+          "drawbar": {
+            "bank": "Upper A#",
+            "cap": "brown"
+          }
+        },
+        {
+          "parameter": "drawbar-a-8",
+          "label": "8'",
+          "drawbar": {
+            "bank": "Upper A#",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "drawbar-a-4",
+          "label": "4'",
+          "drawbar": {
+            "bank": "Upper A#",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "drawbar-a-2-2-3",
+          "label": "2 2/3'",
+          "drawbar": {
+            "bank": "Upper A#",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "drawbar-a-2",
+          "label": "2'",
+          "drawbar": {
+            "bank": "Upper A#",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "drawbar-a-1-3-5",
+          "label": "1 3/5'",
+          "drawbar": {
+            "bank": "Upper A#",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "drawbar-a-1-1-3",
+          "label": "1 1/3'",
+          "drawbar": {
+            "bank": "Upper A#",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "drawbar-a-1",
+          "label": "1'",
+          "drawbar": {
+            "bank": "Upper A#",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "registration",
+          "label": "Preset Key",
+          "frames": [
+            "@key"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "lower",
+      "title": "Lower",
+      "layout": "portrait",
+      "accent": "gold",
+      "illustration": "@lower",
+      "controls": [
+        {
+          "parameter": "lower-drawbar-16",
+          "label": "16'",
+          "drawbar": {
+            "bank": "Lower B",
+            "cap": "brown"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-5-1-3",
+          "label": "5 1/3'",
+          "drawbar": {
+            "bank": "Lower B",
+            "cap": "brown"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-8",
+          "label": "8'",
+          "drawbar": {
+            "bank": "Lower B",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-4",
+          "label": "4'",
+          "drawbar": {
+            "bank": "Lower B",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-2-2-3",
+          "label": "2 2/3'",
+          "drawbar": {
+            "bank": "Lower B",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-2",
+          "label": "2'",
+          "drawbar": {
+            "bank": "Lower B",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-1-3-5",
+          "label": "1 3/5'",
+          "drawbar": {
+            "bank": "Lower B",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-1-1-3",
+          "label": "1 1/3'",
+          "drawbar": {
+            "bank": "Lower B",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-1",
+          "label": "1'",
+          "drawbar": {
+            "bank": "Lower B",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "lower-scanner",
+          "label": "Vibrato",
+          "frames": [
+            "@wave"
+          ]
+        },
+        {
+          "parameter": "lower-drawbar-a-16",
+          "label": "16'",
+          "drawbar": {
+            "bank": "Lower A#",
+            "cap": "brown"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-a-5-1-3",
+          "label": "5 1/3'",
+          "drawbar": {
+            "bank": "Lower A#",
+            "cap": "brown"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-a-8",
+          "label": "8'",
+          "drawbar": {
+            "bank": "Lower A#",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-a-4",
+          "label": "4'",
+          "drawbar": {
+            "bank": "Lower A#",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-a-2-2-3",
+          "label": "2 2/3'",
+          "drawbar": {
+            "bank": "Lower A#",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-a-2",
+          "label": "2'",
+          "drawbar": {
+            "bank": "Lower A#",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-a-1-3-5",
+          "label": "1 3/5'",
+          "drawbar": {
+            "bank": "Lower A#",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-a-1-1-3",
+          "label": "1 1/3'",
+          "drawbar": {
+            "bank": "Lower A#",
+            "cap": "black"
+          }
+        },
+        {
+          "parameter": "lower-drawbar-a-1",
+          "label": "1'",
+          "drawbar": {
+            "bank": "Lower A#",
+            "cap": "white"
+          }
+        },
+        {
+          "parameter": "lower-registration",
+          "label": "Preset Key",
+          "frames": [
+            "@key"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "pedals",
+      "title": "Pedals",
+      "layout": "portrait",
+      "accent": "gold",
+      "illustration": "@pedals",
+      "controls": [
+        {
+          "parameter": "pedal-drawbar-16",
+          "label": "16'",
+          "drawbar": {
+            "bank": "Pedals",
+            "cap": "brown"
+          }
+        },
+        {
+          "parameter": "pedal-drawbar-8",
+          "label": "8'",
+          "drawbar": {
+            "bank": "Pedals",
+            "cap": "white"
+          }
+        }
+      ]
+    },
+    {
+      "page": "generator",
+      "title": "Generator",
+      "layout": "portrait",
+      "accent": "green",
+      "illustration": "@generator",
+      "controls": [
+        {
+          "parameter": "contact-spread",
+          "label": "Spread",
+          "format": "percent"
+        },
+        {
+          "parameter": "contact-bounce",
+          "label": "Bounce",
+          "format": "percent"
+        },
+        {
+          "parameter": "leakage",
+          "label": "Leakage",
+          "format": "percent"
+        },
+        {
+          "parameter": "transformer-drive",
+          "label": "Drive",
+          "format": "percent"
+        },
+        {
+          "parameter": "transformer-memory",
+          "label": "Memory",
+          "format": "percent"
+        },
+        {
+          "parameter": "t1-drive-trim",
+          "label": "T1 Drive",
+          "decimals": 2
+        },
+        {
+          "parameter": "t1-memory-trim",
+          "label": "T1 Memory",
+          "decimals": 2
+        },
+        {
+          "parameter": "t2-drive-trim",
+          "label": "T2 Drive",
+          "decimals": 2
+        },
+        {
+          "parameter": "t2-memory-trim",
+          "label": "T2 Memory",
+          "decimals": 2
+        },
+        {
+          "parameter": "t3-drive-trim",
+          "label": "T3 Drive",
+          "decimals": 2
+        },
+        {
+          "parameter": "t3-memory-trim",
+          "label": "T3 Memory",
+          "decimals": 2
+        },
+        {
+          "parameter": "generator-drive-wobble",
+          "label": "Wobble",
+          "format": "percent"
+        },
+        {
+          "parameter": "generator-leakage-boost",
+          "label": "Leak Boost",
+          "format": "percent"
+        },
+        {
+          "parameter": "contact-delay",
+          "label": "Key Delay",
+          "format": "percent",
+          "frames": [
+            "@key"
+          ]
+        },
+        {
+          "parameter": "transformer-asymmetry",
+          "label": "Asymmetry",
+          "format": "percent"
+        },
+        {
+          "parameter": "key-click",
+          "label": "Key Click",
+          "format": "percent",
+          "frames": [
+            "@key"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "electronics",
+      "title": "Console",
+      "layout": "portrait",
+      "accent": "gold",
+      "illustration": "@electronics",
+      "controls": [
+        {
+          "parameter": "console-drive",
+          "label": "Amp Drive",
+          "format": "percent"
+        },
+        {
+          "parameter": "console-bass",
+          "label": "Bass",
+          "decimals": 2
+        },
+        {
+          "parameter": "console-treble",
+          "label": "Treble",
+          "decimals": 2
+        },
+        {
+          "parameter": "expression-character",
+          "label": "Expr Curve",
+          "format": "percent",
+          "frames": [
+            "@pedal"
+          ]
+        },
+        {
+          "parameter": "console-stage-character",
+          "label": "Amp Color",
+          "decimals": 2
+        },
+        {
+          "parameter": "console-v4a-trim",
+          "label": "V4A Trim",
+          "decimals": 2
+        },
+        {
+          "parameter": "console-v4b-trim",
+          "label": "V4B Trim",
+          "decimals": 2
+        },
+        {
+          "parameter": "console-v3b-trim",
+          "label": "V3B Trim",
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "page": "rotary",
+      "title": "Rotary",
+      "layout": "portrait",
+      "accent": "cyan",
+      "illustration": "@rotary",
+      "controls": [
+        {
+          "parameter": "rotary-mode",
+          "label": "Speed",
+          "frames": [
+            "@rotary",
+            "@brake",
+            "@chorale",
+            "@tremolo"
+          ]
+        },
+        {
+          "parameter": "rotary-mix",
+          "label": "Mix",
+          "widget": "fader",
+          "format": "percent"
+        },
+        {
+          "parameter": "rotary-acceleration",
+          "label": "Accel",
+          "format": "percent"
+        },
+        {
+          "parameter": "rotary-horn-mic-distance",
+          "label": "Horn Dist",
+          "decimals": 3,
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-horn-mic-spacing",
+          "label": "Horn Space",
+          "decimals": 3,
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-reflections",
+          "label": "Room",
+          "format": "percent"
+        },
+        {
+          "parameter": "rotary-horn-level",
+          "label": "Horn Level",
+          "widget": "fader",
+          "decimals": 1,
+          "frames": [
+            "@model_rotary"
+          ]
+        },
+        {
+          "parameter": "rotary-horn-mic-offset",
+          "label": "Horn Shift",
+          "decimals": 3,
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-mic-pattern",
+          "label": "Pattern",
+          "format": "percent",
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-horn-stop-angle",
+          "label": "Horn Stop",
+          "decimals": 0,
+          "frames": [
+            "@model_rotary"
+          ]
+        },
+        {
+          "parameter": "rotary-drum-stop-angle",
+          "label": "Drum Stop",
+          "decimals": 0,
+          "frames": [
+            "@drum"
+          ]
+        },
+        {
+          "parameter": "rotary-mains-frequency",
+          "label": "Mains"
+        },
+        {
+          "parameter": "rotary-sub-level",
+          "label": "Sub Level",
+          "widget": "fader",
+          "decimals": 1
+        },
+        {
+          "parameter": "rotary-microphone-type",
+          "label": "Horn Mic",
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-drum-level",
+          "label": "Drum Level",
+          "widget": "fader",
+          "decimals": 1,
+          "frames": [
+            "@drum"
+          ]
+        },
+        {
+          "parameter": "rotary-drum-mic-distance",
+          "label": "Drum Dist",
+          "decimals": 3,
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-drum-mic-spacing",
+          "label": "Drum Space",
+          "decimals": 3,
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-drum-mic-offset",
+          "label": "Drum Shift",
+          "decimals": 3,
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-horn-mic-sides",
+          "label": "Horn Sides",
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-drum-mic-sides",
+          "label": "Drum Sides",
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-amp-drive",
+          "label": "Amp Drive",
+          "format": "percent",
+          "frames": [
+            "@electronics"
+          ]
+        },
+        {
+          "parameter": "rotary-drum-microphone-type",
+          "label": "Drum Mic",
+          "frames": [
+            "@mic"
+          ]
+        },
+        {
+          "parameter": "rotary-sustain-pedal",
+          "label": "Sustain",
+          "frames": [
+            "@pedal"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "model_rotary",
+      "title": "Geometry",
+      "layout": "portrait",
+      "accent": "cyan",
+      "illustration": "@model_rotary",
+      "controls": [
+        {
+          "parameter": "rotary-horn-radius",
+          "label": "Horn Rad",
+          "decimals": 3
+        },
+        {
+          "parameter": "rotary-drum-radius",
+          "label": "Drum Rad",
+          "decimals": 3,
+          "frames": [
+            "@drum"
+          ]
+        }
+      ]
+    }
+  ]
+}
