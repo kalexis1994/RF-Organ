@@ -1,7 +1,31 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "plugin_id": "org.rackforge.organ",
+  "home": {
+    "layout": "dashboard",
+    "components": [
+      { "type": "drawbars", "page": "organ", "bank": "Upper B" },
+      { "type": "indicator", "parameter": "rotary-mode", "label": "Rotary" },
+      { "type": "indicator", "parameter": "percussion-enabled", "label": "Perc" }
+    ]
+  },
+  "menu": {
+    "layout": "carousel",
+    "items": [
+      { "target": "programs" },
+      { "target": "presets" },
+      { "target": "page:organ", "parameter": "drawbar-16", "label": "Drawbars", "illustration": "@stops" },
+      { "target": "page:rotary" },
+      { "target": "controls" }
+    ]
+  },
   "symbols": [
+    {
+      "id": "stops",
+      "small": "<svg viewBox=\"0 0 20 20\"><path d=\"M0 1H20V3H0Z M2 3H5V14H6V18H1V14H2Z M9 3H11V8H13V12H7V8H9Z M15 3H18V11H19V15H14V11H15Z\"/></svg>",
+      "medium": "<svg viewBox=\"0 0 32 32\"><path d=\"M0 1H32V4H0Z M2 4H5V23H6V29H1V23H2Z M8 4H11V15H12V21H7V15H8Z M14 4H17V20H18V26H13V20H14Z M20 4H23V8H24V14H19V8H20Z M26 4H29V13H30V19H25V13H26Z\"/></svg>",
+      "large": "<svg viewBox=\"0 0 60 60\"><path d=\"M0 1H60V5H0Z M4 5H9V44H4Z M16 5H21V28H16Z M28 5H33V38H28Z M40 5H45V15H40Z M52 5H57V22H52Z\"/><path fill-rule=\"evenodd\" d=\"M1 44H11V56H1Z M3 49H9V51H3Z M13 28H23V40H13Z M15 33H21V35H15Z M25 38H35V50H25Z M27 43H33V45H27Z M37 15H47V27H37Z M39 20H45V22H39Z M49 22H59V34H49Z M51 27H57V29H51Z\"/></svg>"
+    },
     {
       "id": "organ",
       "small": "<svg viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" d=\"M1 1H19V3H1Z M3 3H5V6H3Z M7 3H9V5H7Z M11 3H13V6H11Z M15 3H17V5H15Z\"/><path fill-rule=\"evenodd\" d=\"M1 7h18v6H1Z M4 7h2v4H4Z M8 7h2v4H8Z M14 7h2v4H14Z\"/><path fill-rule=\"evenodd\" d=\"M1 15H19V18H1Z\"/></svg>",
