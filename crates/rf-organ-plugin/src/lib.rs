@@ -301,6 +301,11 @@ impl Processor for RfOrganProcessor {
     }
 
     fn get_parameter(&self, index: u32) -> Option<f64> {
+        // Live views follow the cabinet, including temporary MIDI overrides.
+        // save_state still serializes the program's rotary setting.
+        if index == ROTARY_MODE {
+            return Some(f64::from(self.rotary_engaged as u8));
+        }
         self.settings.parameter(index)
     }
 
@@ -998,11 +1003,17 @@ mod tests {
         let mut output = [0.0_f32; 2 * BLOCK as usize];
         let mut play = |processor: &mut RfOrganProcessor, midi: &[MidiEvent]| {
             processor.process(&[], &mut output, midi, &[], BLOCK, 0, 2);
-            processor
+            let mode = processor
                 .engine
                 .as_ref()
                 .expect("prepared engine")
-                .rotary_mode()
+                .rotary_mode();
+            assert_eq!(
+                processor.get_parameter(ROTARY_MODE),
+                Some(f64::from(mode as u8))
+            );
+            assert_eq!(processor.settings.rotary_mode, RotaryMode::Chorale);
+            mode
         };
 
         let tap = [controller(0, 64, 127), controller(100, 64, 0)];

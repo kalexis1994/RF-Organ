@@ -1,6 +1,7 @@
 {
   "schema_version": 2,
   "plugin_id": "org.rackforge.organ",
+  "live_parameters": ["rotary-mode"],
   "actions": [
     {"id": "rotary-off", "label": "Rotor off", "parameter": "rotary-mode", "choice": 0, "color": "cyan"},
     {"id": "rotary-brake", "label": "Brake", "parameter": "rotary-mode", "choice": 1, "color": "cyan"},
