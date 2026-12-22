@@ -120,6 +120,7 @@
   "pages": [
     {
       "page": "organ",
+      "drawbar_direction": "up",
       "title": "Upper",
       "layout": "portrait",
       "accent": "gold",
@@ -337,6 +338,7 @@
     },
     {
       "page": "lower",
+      "drawbar_direction": "up",
       "title": "Lower",
       "layout": "portrait",
       "accent": "gold",
@@ -504,6 +506,7 @@
     },
     {
       "page": "pedals",
+      "drawbar_direction": "up",
       "title": "Pedals",
       "layout": "portrait",
       "accent": "gold",
