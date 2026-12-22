@@ -1,6 +1,18 @@
 {
   "schema_version": 2,
   "plugin_id": "org.rackforge.organ",
+  "actions": [
+    {"id": "rotary-off", "label": "Rotor off", "parameter": "rotary-mode", "choice": 0, "color": "cyan"},
+    {"id": "rotary-brake", "label": "Brake", "parameter": "rotary-mode", "choice": 1, "color": "cyan"},
+    {"id": "rotary-slow", "label": "Chorale", "parameter": "rotary-mode", "choice": 2, "color": "cyan"},
+    {"id": "rotary-fast", "label": "Tremolo", "parameter": "rotary-mode", "choice": 3, "color": "cyan"},
+    {"id": "percussion", "label": "Perc", "parameter": "percussion-enabled", "color": "amber"},
+    {"id": "harmonic", "label": "Tone", "parameter": "percussion-harmonic", "choice": 1, "alternate": 0, "color": "amber"},
+    {"id": "volume", "label": "Vol", "parameter": "percussion-volume", "choice": 0, "alternate": 1, "color": "amber"},
+    {"id": "decay", "label": "Time", "parameter": "percussion-decay", "choice": 1, "alternate": 0, "color": "amber"},
+    {"id": "upper-scanner", "label": "Upper", "parameter": "upper-scanner", "color": "violet"},
+    {"id": "lower-scanner", "label": "Lower", "parameter": "lower-scanner", "color": "violet"}
+  ],
   "home": {
     "layout": "dashboard",
     "components": [
