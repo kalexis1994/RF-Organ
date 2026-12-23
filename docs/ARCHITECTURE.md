@@ -233,7 +233,7 @@ fetched, because a webview inside a host need not have a network and a panel
 whose lettering depends on whether it does is not a panel. Both are under the
 SIL Open Font License and both licences ship beside them.
 
-The plugin comes with forty programs in eight banks, listed in the order
+The plugin comes with 42 programs in eight banks, listed in the order
 a player would reach for them. Console holds five setups that show what the
 instrument does: a straight registration, the chorus and slow cabinet, the
 percussion switch, the adjust keys and the pedals. Jazz & Blues and Gospel &

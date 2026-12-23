@@ -1,7 +1,7 @@
 # Rotary Character
 
-Stage 7 compares five provisional voicings against two unchanged references.
-The first 30 programs retain their IDs, order and settings. Character Central
+Stage 7 compares six provisional voicings against two unchanged references.
+The first 40 programs retain their IDs, order and settings. Character Central
 starts from Studio Center. Character Twin starts from Twin Sides. Both use
 Upper B, 888, C3 and Chorale with 82% cabinet mix. The same variant has the
 same controls and output trim in both banks. These are listening experiments.
@@ -13,8 +13,10 @@ There is no measured Nord or physical cabinet reference in this comparison.
 cargo run --locked --release -p rf-organ-lab -- rotary-character target/organ-audit/rotary-character
 ```
 
-Open `listen.html` locally. Start at low volume. A is always the original.
-B through F use a shuffled key that stays fixed across both perspectives
+Open `velvet-ensemble.html` to compare Velvet, Ensemble and Velvet Ensemble
+(B–D) with the original (A). Open `listen.html` for all six variations
+(B–G) and the same references. Start at low volume. A is always the original.
+Each page uses a shuffled key that stays fixed across both perspectives
 and all three passages until reload. Change letters or select Central or
 Twin while a chord rings. Mono folds the channels together. Save notes and
 the key before closing the page.
@@ -42,6 +44,7 @@ change references match the earlier raw renders exactly.
 | Velvet | 0 | 0 | 0.74 | 0 | 0.99 |
 | Ensemble | 0 | 0 | 0.50 | 0.39 | 1.03 |
 | Fusion | 0.68 | 0.24 | 0.66 | 0.26 | 1.04 |
+| Velvet Ensemble | 0 | 0 | 0.74 | 0.39 | 1.17 |
 
 - Wall Motion adds an image pickup across the opposite wall for each
   microphone. The square footprint uses the existing cabinet width.
@@ -57,6 +60,11 @@ change references match the earlier raw renders exactly.
   history at the cabinet input. The three independent rates are 0.61,
   0.96 and 1.67 Hz. Stereo comes from the microphones. Neither this
   send nor the wall return feeds the direct branch.
+- Velvet Ensemble sends the full Ensemble setting through the Velvet
+  amplifier. This preserves the pre-drive interaction between voices.
+  The average drop at the original 0.72 output was 4.22 LU across both
+  perspectives and all three performances. The compensated output is
+  1.17 for both programs. No additional scanner or wall motion is applied.
 - Wall Motion and Ensemble Mix follow the existing cabinet mix slew.
   History is fixed-size and cleared on reset. State version 25 appends
   indices 98–100. Earlier states default all three controls to zero.
@@ -66,12 +74,13 @@ change references match the earlier raw renders exactly.
 The program trims use the mean loudness difference at the original 0.72
 output across both perspectives and all three passages, rounded to the
 nearest 0.01 in linear gain. The largest remaining difference from the
-corresponding reference in the dev.7 renders was 0.93 LU. Live levels
+corresponding reference in the dev.8 renders was 0.93 LU across all programs
+and 0.61 LU for Velvet Ensemble alone. Live levels
 depend on the registration, expression and performance.
 
-The page separately matches all twelve renders of each passage to a
-common level using one gain per clip. The local dev.7 run measured
-−23.00 LUFS across 36 clips, a highest true peak of −10.825 dBTP and
+The page separately matches all fourteen renders of each passage to a
+common level using one gain per clip. The local dev.8 run measured
+−23.00 LUFS across 42 clips, a highest true peak of −10.825 dBTP and
 a maximum broadband mono loss of 0.81 dB. See `spatial.csv` for levels
 and stereo metrics, and `raw/` for float WAVs including program trims
 before listening-room normalization.

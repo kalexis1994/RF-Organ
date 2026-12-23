@@ -143,11 +143,11 @@ source = "git+https://github.com/kalexis1994/rackforge?rev=8e8991b67ddcb55507911
 
 [[package]]
 name = "rf-organ-dsp"
-version = "0.53.3-dev.7"
+version = "0.53.3-dev.8"
 
 [[package]]
 name = "rf-organ-lab"
-version = "0.53.3-dev.7"
+version = "0.53.3-dev.8"
 dependencies = [
  "base64",
  "ebur128",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "rf-organ-plugin"
-version = "0.53.3-dev.7"
+version = "0.53.3-dev.8"
 dependencies = [
  "rackforge-plugin-sdk",
  "rf-organ-dsp",
@@ -168,7 +168,7 @@ dependencies = [
 
 [[package]]
 name = "rf-organ-ui"
-version = "0.53.3-dev.7"
+version = "0.53.3-dev.8"
 dependencies = [
  "js-sys",
  "rf-organ-dsp",

@@ -199,12 +199,29 @@ pub fn run_character(directory: &Path) -> Result<(), Box<dyn Error>> {
     let [central, _, twin, _, _] = rotary_scenes();
     let mut variants = rf_organ_plugin::character_scenes().into_iter();
     let mut group = vec![central];
-    group.extend(variants.by_ref().take(5));
+    let per_perspective = variants.len() / 2;
+    group.extend(variants.by_ref().take(per_perspective));
     group.push(twin);
     group.extend(variants);
     let audio = render_collection(directory, &group, character_passages())?;
     let ids: Vec<_> = group.iter().map(|s| s.id).collect();
     write_page(&directory.join("listen.html"), &group, &audio, &ids, true)?;
+    write_page(
+        &directory.join("velvet-ensemble.html"),
+        &group,
+        &audio,
+        &[
+            "studio-center",
+            "central-velvet",
+            "central-ensemble",
+            "central-velvet-ensemble",
+            "twin-sides",
+            "twin-velvet",
+            "twin-ensemble",
+            "twin-velvet-ensemble",
+        ],
+        true,
+    )?;
     println!(
         "RF_ORGAN_CHARACTER path={} scenes={} passages={}",
         directory.display(),

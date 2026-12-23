@@ -187,7 +187,7 @@ const perspectiveButtons = paired ? perspectives.map((label,i)=>{
 }) : [];
 if(paired) {
     byId("perspective").hidden=false;
-    byId("intro").textContent="A is the original. Compare B–F with the letter keys. Switch Central and Twin without restarting the music.";
+    byId("intro").textContent="A is the original. Compare B–"+letters.at(-1)+" with the letter keys. Switch Central and Twin without restarting the music.";
     byId("notes").placeholder="Listen for pitch drift, grit and how clearly the chord holds together.";
 }
 const buttons=order.map((id,i)=>{

@@ -814,7 +814,7 @@ impl Group {
 /// Player Sessions adds four performance registrations. Rotary Space
 /// uses one registration throughout so only microphone and reflection
 /// settings change when the player switches between scenes.
-pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 40] {
+pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 42] {
     let [center, front, sides, room, twin_room] = crate::rotary_scenes();
     let straight = Settings::default();
     let third_percussion = |volume| Settings {
@@ -830,11 +830,13 @@ pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 40] {
         central_velvet,
         central_ensemble,
         central_fusion,
+        central_velvet_ensemble,
         twin_organic,
         twin_bloom,
         twin_velvet,
         twin_ensemble,
         twin_fusion,
+        twin_velvet_ensemble,
     ] = crate::character_scenes().map(crate::RotaryScene::program);
     [
         // Console.
@@ -1167,6 +1169,9 @@ pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 40] {
         twin_velvet,
         twin_ensemble,
         twin_fusion,
+        // Append the pair so saved program indices from dev.7 remain stable.
+        central_velvet_ensemble,
+        twin_velvet_ensemble,
     ]
 }
 

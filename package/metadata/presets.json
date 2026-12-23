@@ -609,6 +609,34 @@
         "character"
       ],
       "description": "Moving reflections, scanner bloom, cabinet drive and a lighter ensemble."
+    },
+    {
+      "id": "central-velvet-ensemble",
+      "name": "Central Velvet Ensemble",
+      "bank": "character-central",
+      "editable": false,
+      "category": "Organ",
+      "order": 5,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "Three pitch-modulated voices through the higher cabinet drive of Velvet."
+    },
+    {
+      "id": "twin-velvet-ensemble",
+      "name": "Twin Velvet Ensemble",
+      "bank": "character-twin",
+      "editable": false,
+      "category": "Organ",
+      "order": 5,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "Three pitch-modulated voices through the higher cabinet drive of Velvet."
     }
   ]
 }

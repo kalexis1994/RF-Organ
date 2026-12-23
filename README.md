@@ -10,7 +10,7 @@ RF-Organ is included in the RackForge Standard bundle. To install it separately,
 
 ## Start playing
 
-Open **RF-Organ** in PLAY and pick one of its 40 factory programs.
+Open **RF-Organ** in PLAY and pick one of its 42 factory programs.
 
 - **Straight 888** gives you the sound of the first three drawbars with a direct signal.
 - **Chorale 888** adds C3 scanner chorus and slow rotary movement.
@@ -45,8 +45,9 @@ listening page with a mono switch and three synchronized passages.
 
 ### Rotary Character
 
-**Character Central** and **Character Twin** each add Organic, Bloom,
-Velvet, Ensemble and Fusion to one microphone perspective. Compare them
+**Character Central** and **Character Twin** each offer Organic, Bloom,
+Velvet, Ensemble, Fusion and Velvet Ensemble. The last program sends
+the three Ensemble voices through the Velvet amplifier setting. Compare them
 with the original Studio Center and Twin Sides programs using the
 [synchronized listening room](docs/ROTARY_CHARACTER.md).
 
