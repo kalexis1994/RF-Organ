@@ -688,7 +688,12 @@ mod tests {
         let mut state = [0; STATE_BYTES];
         assert_eq!(processor.save_state(&mut state), Some(STATE_BYTES));
         state[4..8].copy_from_slice(&24_u32.to_le_bytes());
-        assert!(processor.load_preset("central-fusion"));
+        let fusion = character_scenes()
+            .into_iter()
+            .find(|scene| scene.id == "central-fusion")
+            .unwrap();
+        assert!(fusion.load_into(&mut processor));
+        assert_ne!(processor.settings, reference);
         assert!(processor.load_state(&state[..written_bytes(24)]));
         assert_eq!(processor.settings, reference);
     }

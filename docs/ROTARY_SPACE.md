@@ -1,6 +1,6 @@
 # Rotary Space
 
-This study documents the development bank. The 0.53.3 factory bank
+This study documents the development bank. The 0.53.4 factory bank
 keeps Studio Center, Twin Sides and both Velvet Ensemble programs.
 The other comparisons remain available through the lab.
 
