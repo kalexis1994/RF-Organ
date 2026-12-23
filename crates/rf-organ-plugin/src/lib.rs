@@ -2,6 +2,7 @@
 //! RackForge adapter for the RF-Organ physical-model instrument.
 
 mod pedal;
+mod player_sessions;
 mod settings;
 
 use pedal::{HOLD_TO_BRAKE_S, SpeedPedal, Switch};
@@ -657,6 +658,21 @@ mod tests {
         foreign[..4].copy_from_slice(b"XXXX");
         assert!(!restored.load_state(&foreign));
         assert!(restored.load_state(&current));
+    }
+
+    #[test]
+    fn every_program_loads_and_round_trips_through_the_host_interface() {
+        let mut processor = RfOrganProcessor::default();
+        let mut saved = [0; STATE_BYTES];
+        let mut seen = std::collections::HashSet::new();
+        for (id, _, _, settings) in presets() {
+            assert!(seen.insert(id), "duplicate program {id}");
+            assert!(processor.load_preset(id), "rejected program {id}");
+            assert_eq!(processor.save_state(&mut saved), Some(STATE_BYTES));
+            let mut restored = RfOrganProcessor::default();
+            assert!(restored.load_state(&saved), "cannot restore {id}");
+            assert_eq!(restored.settings, settings, "{id}");
+        }
     }
 
     #[test]

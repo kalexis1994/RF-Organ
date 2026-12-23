@@ -6,6 +6,7 @@ mod compare;
 mod dry_console;
 mod invariance;
 mod leslie;
+mod player_sessions;
 mod provenance;
 mod sensitivity;
 mod signal;
@@ -93,6 +94,16 @@ fn run() -> Result<(), Box<dyn Error>> {
             print!("{report}");
             println!("RF_ORGAN_LAB_LESLIE path={}", destination.display());
             Ok(())
+        }
+        Some("player-sessions") => {
+            let destination = arguments
+                .next()
+                .ok_or("player-sessions requires OUTPUT_DIRECTORY")?;
+            let recording = arguments.next().map(PathBuf::from);
+            if arguments.next().is_some() {
+                return Err(usage().into());
+            }
+            player_sessions::run(Path::new(&destination), recording.as_deref())
         }
         Some("dry-console") => {
             let destination = arguments
@@ -248,7 +259,7 @@ fn sensitivity_suite(destination: &Path) -> Result<(), Box<dyn Error>> {
 
 const fn usage() -> &'static str {
     "usage:\n  rf-organ-lab render OUTPUT_DIRECTORY [--transformer-drive-trims T1,T2,T3]\n  rf-organ-lab compare MODEL_DIRECTORY REFERENCE_DIRECTORY OUTPUT_DIRECTORY\n  rf-organ-lab sweep OUTPUT_DIRECTORY
-  rf-organ-lab provenance OUTPUT_FILE\n  rf-organ-lab sensitivity OUTPUT_DIRECTORY\n  rf-organ-lab dry-console OUTPUT_DIRECTORY\n  rf-organ-lab wheel-levels OUTPUT_DIRECTORY\n  rf-organ-lab leslie OUTPUT_DIRECTORY"
+  rf-organ-lab provenance OUTPUT_FILE\n  rf-organ-lab sensitivity OUTPUT_DIRECTORY\n  rf-organ-lab dry-console OUTPUT_DIRECTORY\n  rf-organ-lab wheel-levels OUTPUT_DIRECTORY\n  rf-organ-lab leslie OUTPUT_DIRECTORY\n  rf-organ-lab player-sessions OUTPUT_DIRECTORY [PERFORMANCE.mid]"
 }
 
 /// Parses the optional per-transformer drive trims. They exist so that a

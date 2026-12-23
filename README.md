@@ -10,13 +10,26 @@ RF-Organ is included in the RackForge Standard bundle. To install it separately,
 
 ## Start playing
 
-Open **RF-Organ** in PLAY and pick one of its 21 factory programs.
+Open **RF-Organ** in PLAY and pick one of its 25 factory programs.
 
 - **Straight 888** gives you the sound of the first three drawbars with a direct signal.
 - **Chorale 888** adds C3 scanner chorus and slow rotary movement.
 - **Jazz Trio** gives you soft third-harmonic percussion and a registration for left-hand bass.
 
 Pull the lower-pitched drawbars for body and bring in the higher ones for bite. Use percussion for an accent at the start of a phrase. With the cabinet engaged, switch from **Chorale** to **Tremolo** during a held chord to hear the rotors speed up.
+
+### Player Sessions
+
+The fifth bank adds four performance profiles. Switch between each pair with the same expression setting. Each new program keeps the default rotary pedal behavior.
+
+| Program | Compare with | Try playing |
+| --- | --- | --- |
+| Club Oak | Jazz Trio | Release all keys before a short pickup, then connect the next two notes. Listen for the percussion returning. |
+| Sunday Lift | Gospel Full | Hold a wide chord, tap the speed pedal and open the swell. Listen for the top voices as the horn speeds up. |
+| Night Glass | Ballad Chorus | Overlap two soft chords with the swell halfway open. Listen for the attacks under C2 chorus. |
+| Iron Stack | Full Shout | Alternate clipped fifths with sustained octaves and switch from fast to slow. Listen for the bass under drive. |
+
+The [listening protocol](docs/PLAYER_SESSIONS.md) covers the blind comparisons, raw renders and MIDI performance import.
 
 ## Connect a controller
 

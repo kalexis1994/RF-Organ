@@ -8,6 +8,12 @@ publish.workspace = true
 
 [dependencies]
 rf-organ-dsp.workspace = true
+rf-organ-plugin = { path = "../rf-organ-plugin" }
+rackforge-plugin-sdk.workspace = true
+base64 = "0.22"
+ebur128 = "0.1.11"
+midly = { version = "0.5.3", default-features = false, features = ["std"] }
+serde_json.workspace = true
 
 [lints]
 workspace = true

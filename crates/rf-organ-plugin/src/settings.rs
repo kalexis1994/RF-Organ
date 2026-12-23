@@ -11,7 +11,7 @@ use rf_organ_dsp::{
     StopAngle, TRANSFORMER_ASYMMETRY_DEFAULT, TransformerUnit,
 };
 
-use crate::pedal::SustainPedal;
+use crate::{pedal::SustainPedal, player_sessions};
 
 pub const PARAMETER_COUNT: usize = 98;
 /// Per-stage offsets from the shared console character, ordered V4A, V4B, V3B.
@@ -769,12 +769,12 @@ impl Group {
 
 /// The programs the plugin ships with, in the order the catalogue lists them.
 ///
-/// They come in four banks. The console's own setups come first: a
+/// They come in five banks. The console's own setups come first: a
 /// registration with the percussion, vibrato, cabinet and drive that show
 /// what the instrument does. Then two banks of ways of playing it, jazz and
 /// blues, then gospel and rock, whose registrations are the ones players
 /// commonly quote for those styles rather than figures from a document; what
-/// surrounds each one is this plugin's arrangement. Last are the tone
+/// surrounds each one is this plugin's arrangement. Next are the tone
 /// colours, and their registrations are not invented: they are quoted digit
 /// for digit from the published table of drawbar registration patterns for
 /// the four families a pipe organ is built from, in the 2-4-3 notation that
@@ -782,10 +782,11 @@ impl Group {
 /// older than any tonewheel instrument; the provenance of the figures is in
 /// THIRD_PARTY_NOTICES.md, which is where this project keeps trademarks.
 ///
+/// Player Sessions closes the list with four performance registrations.
 /// A program that places the horn's microphones itself was voiced on a
 /// spaced pair in front of the cabinet, and says so; every other one takes
 /// the studio placement that is the default.
-pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 21] {
+pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 25] {
     let straight = Settings::default();
     let third_percussion = |volume| Settings {
         percussion_enabled: true,
@@ -1082,6 +1083,31 @@ pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 21] {
                 output_level: 0.8,
                 ..straight
             },
+        ),
+        // Player Sessions.
+        (
+            "club-oak",
+            "Club Oak",
+            "Soft third percussion, a close slow cabinet and a dry edge for short jazz lines.",
+            player_sessions::club_oak(),
+        ),
+        (
+            "sunday-lift",
+            "Sunday Lift",
+            "Upper C3 chorus, open high drawbars and a full cabinet for gospel swells.",
+            player_sessions::sunday_lift(),
+        ),
+        (
+            "night-glass",
+            "Night Glass",
+            "Soft key attacks and C2 chorus on both manuals with a distant slow cabinet.",
+            player_sessions::night_glass(),
+        ),
+        (
+            "iron-stack",
+            "Iron Stack",
+            "A pushed fast cabinet with the top drawbar out and less bass for rock chords.",
+            player_sessions::iron_stack(),
         ),
     ]
 }

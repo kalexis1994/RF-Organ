@@ -20,6 +20,11 @@
       "id": "tone-colours",
       "name": "Tone Colours",
       "order": 3
+    },
+    {
+      "id": "player-sessions",
+      "name": "Player Sessions",
+      "order": 4
     }
   ],
   "presets": [
@@ -314,6 +319,66 @@
         "vibrato"
       ],
       "description": "00 4720 123, which is a voice only once the vibrato is in."
+    },
+    {
+      "id": "club-oak",
+      "name": "Club Oak",
+      "bank": "player-sessions",
+      "editable": false,
+      "category": "Organ",
+      "order": 0,
+      "tags": [
+        "tonewheel",
+        "jazz",
+        "percussion",
+        "chorale"
+      ],
+      "description": "Soft third percussion, a close slow cabinet and a dry edge for short jazz lines."
+    },
+    {
+      "id": "sunday-lift",
+      "name": "Sunday Lift",
+      "bank": "player-sessions",
+      "editable": false,
+      "category": "Organ",
+      "order": 1,
+      "tags": [
+        "tonewheel",
+        "gospel",
+        "chorus",
+        "rotary"
+      ],
+      "description": "Upper C3 chorus, open high drawbars and a full cabinet for gospel swells."
+    },
+    {
+      "id": "night-glass",
+      "name": "Night Glass",
+      "bank": "player-sessions",
+      "editable": false,
+      "category": "Organ",
+      "order": 2,
+      "tags": [
+        "tonewheel",
+        "ballad",
+        "chorus",
+        "legato"
+      ],
+      "description": "Soft key attacks and C2 chorus on both manuals with a distant slow cabinet."
+    },
+    {
+      "id": "iron-stack",
+      "name": "Iron Stack",
+      "bank": "player-sessions",
+      "editable": false,
+      "category": "Organ",
+      "order": 3,
+      "tags": [
+        "tonewheel",
+        "rock",
+        "drive",
+        "tremolo"
+      ],
+      "description": "A pushed fast cabinet with the top drawbar out and less bass for rock chords."
     }
   ]
 }
