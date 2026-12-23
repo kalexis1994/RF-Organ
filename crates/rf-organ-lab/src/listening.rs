@@ -47,7 +47,11 @@ pub fn render_with(
         processor.process(&[], &mut warmup, &[], &[], BLOCK, 0, 2);
     }
     let mut samples = vec![0.; 2 * take.frames as usize];
-    let mut events = take.events.iter().peekable();
+    // A chord can append its first note-off before a later note-on.
+    // Stable ordering preserves the player's intent for simultaneous events.
+    let mut timeline: Vec<_> = take.events.iter().collect();
+    timeline.sort_by_key(|event| event.frame);
+    let mut events = timeline.into_iter().peekable();
     let mut batch = Vec::with_capacity(MAX_EVENTS);
     for (i, chunk) in samples.chunks_mut(2 * BLOCK as usize).enumerate() {
         let start = i as u32 * BLOCK;
