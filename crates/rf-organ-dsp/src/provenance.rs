@@ -1345,6 +1345,11 @@ pub const TABLES: &[Table] = &[
         note: "Which ladder nodes each depth position wires to the terminals.",
     },
     Table {
+        name: "character::VOICES",
+        basis: Provisional,
+        note: "Three pre-cabinet voice delays, excursions and modulation rates selected for comparison without hardware calibration.",
+    },
+    Table {
         name: "rotary::REFLECTIONS",
         basis: Provisional,
         note: "Three early reflections' levels and delays; none measured.",
@@ -1376,7 +1381,8 @@ mod tests {
     use crate::model::{Knob, Model};
 
     /// The modules whose scalars the model is built from, as source text.
-    const SOURCES: [(&str, &str); 15] = [
+    const SOURCES: [(&str, &str); 16] = [
+        ("character", include_str!("rotary/character.rs")),
         ("amp_resampler", include_str!("amp_resampler.rs")),
         ("contact", include_str!("contact.rs")),
         ("electronics", include_str!("electronics.rs")),

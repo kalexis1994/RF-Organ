@@ -569,6 +569,19 @@ impl OrganEngine {
         self.rotary.set_drive(value)
     }
 
+    /// Optional extensions to the scanner return and rotary signal path.
+    pub fn set_rotary_character(&mut self, motion: f32, bloom: f32, ensemble: f32) -> bool {
+        if ![motion, bloom, ensemble]
+            .iter()
+            .all(|v| (0.0..=1.0).contains(v))
+        {
+            return false;
+        }
+        self.scanner.set_bloom(bloom);
+        self.rotary.set_character(motion, ensemble);
+        true
+    }
+
     /// Routes the generator buses into the AO-28 input channels. T2 receives
     /// the upper manual, T1 receives the combined lower/pedal bus, and the
     /// percussion amplifier joins the signal at V4A after the scanner return.

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+mod character;
+use character::{Ensemble, WallReturn};
 use core::f32::consts::TAU;
 
 use crate::leslie_amp::LeslieAmp;
@@ -843,6 +845,10 @@ pub struct Rotary {
     sample_rate: f32,
     mode: RotaryMode,
     mix: f32,
+    ensemble: Ensemble,
+    character: [f32; 2],
+    rendered_character: Option<[f32; 2]>,
+    images: [Placement; 4],
     rendered_mix: Option<f32>,
     mix_step: f32,
     amp: LeslieAmp,
@@ -920,6 +926,10 @@ impl Rotary {
             sample_rate,
             mode: RotaryMode::Off,
             mix: 0.82,
+            ensemble: Ensemble::new(sample_rate),
+            character: [0.0; 2],
+            rendered_character: None,
+            images: stands(MicrophoneArray::default()).map(character::mirror),
             rendered_mix: None,
             mix_step: 1.0 / (sample_rate * model[Knob::MixSlewS]).max(1.0),
             amp: LeslieAmp::with_model(sample_rate, model),
@@ -1140,6 +1150,7 @@ impl Rotary {
             return false;
         }
         self.places = stands(array);
+        self.images = self.places.map(character::mirror);
         self.array = array;
         self.pattern = array.pattern;
         self.settle_fixed_paths();
@@ -1191,8 +1202,40 @@ impl Rotary {
         true
     }
 
+    pub(crate) fn set_character(&mut self, motion: f32, ensemble: f32) {
+        self.character = [motion, ensemble];
+    }
+
+    fn wall_returns(&self, samples_per_metre: f32, latency: f32) -> [f32; 2] {
+        let horn = WallReturn {
+            rotor: &self.horn,
+            radius: self.horn_radius,
+            delay: &self.horn_delay,
+            samples_per_metre,
+            latency,
+            directivity: self.shaping.horn_body,
+        };
+        let drum = WallReturn {
+            rotor: &self.drum,
+            radius: self.drum_radius,
+            delay: &self.drum_delay,
+            samples_per_metre,
+            latency,
+            directivity: self.shaping.drum,
+        };
+        [0, 1].map(|i| {
+            self.horn_gain * horn.at(self.images[i]) + self.drum_gain * drum.at(self.images[i + 2])
+        })
+    }
+
     pub fn process(&mut self, input: f32) -> [f32; 2] {
-        let driven = self.amp.process(input);
+        let previous = self.rendered_character.unwrap_or(self.character);
+        let [motion, ensemble] = [0, 1].map(|i| {
+            self.character[i].clamp(previous[i] - self.mix_step, previous[i] + self.mix_step)
+        });
+        self.rendered_character = Some([motion, ensemble]);
+        let send = self.ensemble.process(input, ensemble);
+        let driven = self.amp.process(send);
         let low = self.woofer_filter.process(driven);
         let high = self.horn_filter.process(driven);
         self.horn_delay.push(high);
@@ -1346,6 +1389,14 @@ impl Rotary {
             - third.gain * self.cabinet_right.read(self.sample_rate * third.right_s);
         wet_left += self.shaping.reflection_level * self.reflections * reflection_left;
         wet_right += self.shaping.reflection_level * self.reflections * reflection_right;
+        // The independent first return comes from the crossover feeds.
+        // The three original fixed taps remain the late cabinet bed.
+        if motion > 0.0 {
+            let [left, right] = self.wall_returns(samples_per_metre, latency);
+            let level = self.shaping.reflection_level * motion * first.gain;
+            wet_left += level * left;
+            wet_right += level * right;
+        }
         let target = if self.mode == RotaryMode::Off {
             0.0
         } else {
@@ -1390,6 +1441,8 @@ impl Rotary {
     }
 
     pub fn reset(&mut self) {
+        self.ensemble.clear();
+        self.rendered_character = None;
         self.rendered_mix = None;
         self.amp.reset();
         self.woofer_filter.reset();

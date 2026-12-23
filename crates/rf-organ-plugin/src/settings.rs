@@ -13,7 +13,7 @@ use rf_organ_dsp::{
 
 use crate::{pedal::SustainPedal, player_sessions};
 
-pub const PARAMETER_COUNT: usize = 98;
+pub const PARAMETER_COUNT: usize = 101;
 /// Per-stage offsets from the shared console character, ordered V4A, V4B, V3B.
 pub const CONSOLE_STAGE_TRIM_FIRST: u32 = 69;
 /// Bipolar per-transformer calibration trims, ordered T1, T2, T3.
@@ -39,6 +39,9 @@ pub const ROTARY_DRIVE: u32 = 95;
 pub const DRUM_MICROPHONE_TYPE: u32 = 96;
 /// What the sustain pedal does to the cabinet's speed.
 pub const SUSTAIN_PEDAL: u32 = 97;
+const WALL_MOTION: u32 = 98;
+const SCANNER_BLOOM: u32 = 99;
+const ENSEMBLE_MIX: u32 = 100;
 pub const PEDAL_DRAWBAR_LAST: u32 = PEDAL_DRAWBAR_FIRST + PEDAL_DRAWBAR_COUNT as u32 - 1;
 pub const ROTARY_MODE: u32 = 16;
 pub const SCANNER_MODE: u32 = 19;
@@ -129,6 +132,9 @@ pub struct Settings {
     pub rotary_horn_level: f64,
     pub rotary_drum_level: f64,
     pub transformer_trims: [[f64; 2]; 3],
+    pub wall_motion: f64,
+    pub scanner_bloom: f64,
+    pub ensemble_mix: f64,
     /// How hard the console drives the cabinet's amplifier: at the middle an
     /// 888 chord at full expression reaches the edge of breakup.
     pub rotary_drive: f64,
@@ -197,6 +203,9 @@ impl Default for Settings {
             rotary_horn_level: 0.0,
             rotary_drum_level: 0.0,
             transformer_trims: [[0.0; 2]; 3],
+            wall_motion: 0.0,
+            scanner_bloom: 0.0,
+            ensemble_mix: 0.0,
             rotary_drive: AMP_DRIVE_DEFAULT as f64,
             rotary_drum_microphone_type: MicrophoneType::Dynamic,
             sustain_pedal: SustainPedal::Alternate,
@@ -260,6 +269,9 @@ impl Settings {
             && finite_range(self.rotary_drum_stop_angle, 0.0, 360.0)
             && level(self.rotary_sub_level)
             && unit(self.rotary_reflections)
+            && unit(self.wall_motion)
+            && unit(self.scanner_bloom)
+            && unit(self.ensemble_mix)
             && unit(self.rotary_drive)
             && level(self.rotary_horn_level)
             && level(self.rotary_drum_level)
@@ -337,6 +349,9 @@ impl Settings {
             }
             REGISTRATION => f64::from(self.registration.index()),
             LOWER_REGISTRATION => f64::from(self.lower_registration.index()),
+            WALL_MOTION => self.wall_motion,
+            SCANNER_BLOOM => self.scanner_bloom,
+            ENSEMBLE_MIX => self.ensemble_mix,
             ROTARY_DRIVE => self.rotary_drive,
             DRUM_MICROPHONE_TYPE => f64::from(self.rotary_drum_microphone_type as u8),
             SUSTAIN_PEDAL => f64::from(self.sustain_pedal as u8),
@@ -407,6 +422,9 @@ impl Settings {
             41 => self.rotary_horn_mic_distance = value,
             42 => self.rotary_horn_mic_spacing = value,
             43 => self.rotary_reflections = value,
+            WALL_MOTION => self.wall_motion = value,
+            SCANNER_BLOOM => self.scanner_bloom = value,
+            ENSEMBLE_MIX => self.ensemble_mix = value,
             ROTARY_DRIVE => self.rotary_drive = value,
             DRUM_MICROPHONE_TYPE if value.fract() == 0.0 => {
                 self.rotary_drum_microphone_type = MicrophoneType::from_index(value as u8)?;
@@ -640,6 +658,13 @@ impl Settings {
                 engine.set_scanner_mode(self.scanner_mode);
                 engine.set_scanner_manuals(self.upper_scanner, self.lower_scanner);
             }
+            Group::Character => {
+                let _ = engine.set_rotary_character(
+                    self.wall_motion as f32,
+                    self.scanner_bloom as f32,
+                    self.ensemble_mix as f32,
+                );
+            }
             Group::RotaryDrive => {
                 let _ = engine.set_rotary_drive(self.rotary_drive as f32);
             }
@@ -690,12 +715,13 @@ enum Group {
     Scanner,
     Percussion,
     RotaryDrive,
+    Character,
     SustainPedal,
 }
 
 impl Group {
     /// In the order a whole program is put on the engine.
-    const ALL: [Self; 30] = [
+    const ALL: [Self; 31] = [
         Self::OutputLevel,
         Self::Expression,
         Self::ManualDrawbars,
@@ -725,6 +751,7 @@ impl Group {
         Self::Scanner,
         Self::Percussion,
         Self::RotaryDrive,
+        Self::Character,
         Self::SustainPedal,
     ];
 
@@ -762,6 +789,7 @@ impl Group {
             SCANNER_MODE | 35 | 36 => Self::Scanner,
             20..=23 => Self::Percussion,
             ROTARY_DRIVE => Self::RotaryDrive,
+            WALL_MOTION | SCANNER_BLOOM | ENSEMBLE_MIX => Self::Character,
             SUSTAIN_PEDAL => Self::SustainPedal,
             _ => return None,
         })
@@ -770,7 +798,7 @@ impl Group {
 
 /// The programs the plugin ships with, in the order the catalogue lists them.
 ///
-/// They come in six banks. The console's own setups come first: a
+/// The console's own setups come first: a
 /// registration with the percussion, vibrato, cabinet and drive that show
 /// what the instrument does. Then two banks of ways of playing it, jazz and
 /// blues, then gospel and rock, whose registrations are the ones players
@@ -786,7 +814,7 @@ impl Group {
 /// Player Sessions adds four performance registrations. Rotary Space
 /// uses one registration throughout so only microphone and reflection
 /// settings change when the player switches between scenes.
-pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 30] {
+pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 40] {
     let [center, front, sides, room, twin_room] = crate::rotary_scenes();
     let straight = Settings::default();
     let third_percussion = |volume| Settings {
@@ -796,6 +824,18 @@ pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 30] {
         percussion_decay: PercussionDecay::Fast,
         ..straight
     };
+    let [
+        central_organic,
+        central_bloom,
+        central_velvet,
+        central_ensemble,
+        central_fusion,
+        twin_organic,
+        twin_bloom,
+        twin_velvet,
+        twin_ensemble,
+        twin_fusion,
+    ] = crate::character_scenes().map(crate::RotaryScene::program);
     [
         // Console.
         (
@@ -1116,6 +1156,17 @@ pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 30] {
         sides.program(),
         room.program(),
         twin_room.program(),
+        // Character Central and Character Twin.
+        central_organic,
+        central_bloom,
+        central_velvet,
+        central_ensemble,
+        central_fusion,
+        twin_organic,
+        twin_bloom,
+        twin_velvet,
+        twin_ensemble,
+        twin_fusion,
     ]
 }
 

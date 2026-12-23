@@ -44,7 +44,7 @@ impl Performance {
         });
     }
 
-    fn swell(&mut self, at: u32, from: u8, to: u8) {
+    pub(crate) fn swell(&mut self, at: u32, from: u8, to: u8) {
         for step in 0..=100 {
             let value = u32::from(from) * (100 - step) + u32::from(to) * step;
             self.control(at + step * 16, 11, (value / 100) as u8);

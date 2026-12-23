@@ -102,6 +102,8 @@ impl<const N: usize> SwitchFade<N> {
 /// The console vibrato/chorus: an LC ladder scanned by a rotating capacitive
 /// pickup. See `vibrato_line` for the circuit itself.
 pub struct ScannerVibrato {
+    mode: ScannerMode,
+    bloom: f32,
     line: VibratoLine,
     selector: SwitchFade<7>,
     manual_sends: SwitchFade<2>,
@@ -114,6 +116,8 @@ impl ScannerVibrato {
 
     pub fn with_model(sample_rate: f32, model: &crate::model::Model) -> Self {
         Self {
+            mode: ScannerMode::Off,
+            bloom: 0.0,
             line: VibratoLine::with_rotor(sample_rate, model[crate::model::Knob::ScannerRotorHz]),
             selector: SwitchFade::new(sample_rate, ScannerMode::Off.gains()),
             manual_sends: SwitchFade::new(sample_rate, [1.0, 0.0]),
@@ -121,7 +125,21 @@ impl ScannerVibrato {
     }
 
     pub fn set_mode(&mut self, mode: ScannerMode) {
-        self.selector.select(mode.gains());
+        self.mode = mode;
+        let mut gains = mode.gains();
+        // Give the matching vibrato pickup a share of the chorus return.
+        // Both topologies see the same input and mechanical scanner phase.
+        if mode as usize >= ScannerMode::Chorus1 as usize {
+            let depth = mode as usize - ScannerMode::Chorus1 as usize;
+            gains[mode as usize] = 1.0 - self.bloom;
+            gains[ScannerMode::Vibrato1 as usize + depth] = self.bloom;
+        }
+        self.selector.select(gains);
+    }
+
+    pub(crate) fn set_bloom(&mut self, amount: f32) {
+        self.bloom = amount;
+        self.set_mode(self.mode);
     }
 
     pub(crate) fn select_manuals(&mut self, upper: bool, lower: bool) {
@@ -153,6 +171,25 @@ mod tests {
     extern crate std;
 
     use super::*;
+
+    #[test]
+    fn full_bloom_matches_the_corresponding_vibrato_pickup() {
+        for (chorus, vibrato) in [
+            (ScannerMode::Chorus1, ScannerMode::Vibrato1),
+            (ScannerMode::Chorus2, ScannerMode::Vibrato2),
+            (ScannerMode::Chorus3, ScannerMode::Vibrato3),
+        ] {
+            let mut bloom = ScannerVibrato::new(48_000.);
+            let mut reference = ScannerVibrato::new(48_000.);
+            bloom.set_bloom(1.);
+            bloom.set_mode(chorus);
+            reference.set_mode(vibrato);
+            for i in 0..4096 {
+                let input = (i as f32 * 0.13).sin();
+                assert_eq!(bloom.process(input), reference.process(input));
+            }
+        }
+    }
 
     #[test]
     fn bypass_is_exact_while_the_scanner_keeps_turning() {

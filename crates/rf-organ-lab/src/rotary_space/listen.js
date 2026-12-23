@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 "use strict";
 const byId = id => document.getElementById(id);
-const {rate, profiles, passages, version} = JSON.parse(byId("data").textContent);
-const order = profiles.map((_, i) => i);
-for (let i = order.length-1; i>0; --i) {
-    const j = Math.floor(Math.random()*(i+1));
+const {rate, profiles, passages, version, paired} = JSON.parse(byId("data").textContent);
+const count = paired ? profiles.length / 2 : profiles.length;
+const order = Array.from({length:count}, (_, i) => i);
+const fixed = paired ? 1 : 0;
+for (let i = count-1; i>fixed; --i) {
+    const j = fixed + Math.floor(Math.random()*(i+1-fixed));
     [order[i],order[j]] = [order[j],order[i]];
 }
-const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".slice(0,profiles.length);
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".slice(0,count);
+let perspective = 0;
+const current = () => perspective*count + selected;
+const title = document.querySelector("h1").textContent;
+const nameOf = id => paired ? (id===0 ? "Reference" : profiles[id].name.replace(/^Central /,"")) : profiles[id].name;
+const perspectives = ["Central","Twin"];
+const voiceOrder = paired ? [...order, ...order.map(i=>i+count)] : order;
 let selected = 0, passage = 1, revealed = false;
 let context, master, playback, frame, busy = false;
 const tracks = new Map();
@@ -55,7 +63,7 @@ function drawScope(buffer, position) {
 function clock() {
     if (!playback) return;
     const {start, voices}=playback;
-    const audio=voices[selected].node.buffer;
+    const audio=voices[current()].node.buffer;
     const pos=Math.max(0,context.currentTime-start)%audio.duration;
     byId("time").textContent=pos.toFixed(1)+" / "+audio.duration.toFixed(1)+" s";
     document.querySelector("#position i").style.transform="scaleX("+pos/audio.duration+")";
@@ -86,7 +94,7 @@ function select(index) {
     selected=index;
     buttons.forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
     if (playback) playback.voices.forEach(({gain},i)=>{
-        gain.setTargetAtTime(i===selected?1:0,context.currentTime,0.006);
+        gain.setTargetAtTime(i===current()?1:0,context.currentTime,0.006);
     });
     setChannels();
 }
@@ -122,13 +130,13 @@ async function start() {
         }
         await context.resume();
         if(document.hidden) return;
-        if(!tracks.has(passage)) tracks.set(passage,order.map(id=>decode(passages[passage].clips[id])));
+        if(!tracks.has(passage)) tracks.set(passage,voiceOrder.map(id=>decode(passages[passage].clips[id])));
         const voices=tracks.get(passage).map((audio,i)=>{
             const node=context.createBufferSource();
             node.buffer=audio;
             node.loop=true;
             const gain=context.createGain();
-            gain.gain.value=i===selected?1:0;
+            gain.gain.value=i===current()?1:0;
             node.connect(gain).connect(master);
             return {node,gain:gain.gain};
         });
@@ -167,12 +175,27 @@ const tabs=passages.map((item,i)=>{
     tab.textContent=item.name;
     return tab;
 });
+const perspectiveButtons = paired ? perspectives.map((label,i)=>{
+    const b=button("perspective",()=>{
+        perspective=i;
+        perspectiveButtons.forEach((tab,index)=>tab.setAttribute("aria-pressed",index===i));
+        select(selected);
+    });
+    b.textContent=label;
+    b.setAttribute("aria-pressed",i===0);
+    return b;
+}) : [];
+if(paired) {
+    byId("perspective").hidden=false;
+    byId("intro").textContent="A is the original. Compare B–F with the letter keys. Switch Central and Twin without restarting the music.";
+    byId("notes").placeholder="Listen for pitch drift, grit and how clearly the chord holds together.";
+}
 const buttons=order.map((id,i)=>{
     const b=button("choices",()=>select(i));
     const article=document.createElement("article");
     const key=document.createElement("b");
-    key.textContent=letters[i]+" · "+profiles[id].name;
-    article.append(key,profiles[id].description);
+    key.textContent=letters[i]+" · "+nameOf(id);
+    article.append(key,paired && id===0?"Studio Center or Twin Sides, unchanged.":profiles[id].description);
     byId("answer").append(article);
     return b;
 });
@@ -180,9 +203,9 @@ function labels() {
     buttons.forEach((b,i)=>{
         const mark=document.createElement("b");
         mark.textContent=letters[i];
-        b.replaceChildren(mark,revealed?profiles[order[i]].name:"");
+        b.replaceChildren(mark,revealed || (paired && i===0)?nameOf(order[i]):"");
     });
-    byId("mode").textContent=revealed?"Rotary Space":"Blind comparison";
+    byId("mode").textContent=revealed?title:"Blind comparison";
     byId("answer").hidden=!revealed;
     byId("reveal").setAttribute("aria-pressed",revealed);
     byId("reveal").textContent=revealed?"Hide setups":"Reveal setups";
@@ -194,10 +217,10 @@ byId("mono").onclick=()=>{
     setChannels();
 };
 byId("save").onclick=()=>{
-    const key=Object.fromEntries(order.map((id,i)=>[letters[i],profiles[id].name]));
-    const info={version,key,notes:byId("notes").value};
+    const key=Object.fromEntries(order.map((id,i)=>[letters[i],nameOf(id)]));
+    const info={version,key,programs:paired?voiceOrder.map(id=>profiles[id].id):undefined,notes:byId("notes").value};
     const link=document.createElement("a");
-    link.download="Rotary-Space-"+version+"-"+profiles.length+"-setups.json";
+    link.download=title.replace(" ","-")+"-"+version+"-"+profiles.length+"-setups.json";
     link.href=URL.createObjectURL(new Blob([JSON.stringify(info,null,2)],{type:"application/json"}));
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),5000);

@@ -79,6 +79,7 @@ fn write_page(
     group: &[RotaryScene],
     passages: &[Value],
     ids: &[&str],
+    paired: bool,
 ) -> Result<(), Box<dyn Error>> {
     let indices = ids
         .iter()
@@ -106,8 +107,14 @@ fn write_page(
             json!({"id":passage["id"],"name":passage["name"],"cue":passage["cue"],"clips":clips})
         })
         .collect();
-    let data = json!({"version":env!("CARGO_PKG_VERSION"),"rate":SAMPLE_RATE,"profiles":profiles,"passages":audio});
+    let data = json!({"paired":paired,"version":env!("CARGO_PKG_VERSION"),"rate":SAMPLE_RATE,"profiles":profiles,"passages":audio});
+    let title = if paired {
+        "Rotary Character"
+    } else {
+        "Rotary Space"
+    };
     let html = include_str!("rotary_space/listen.html")
+        .replace("Rotary Space", title)
         .replace(
             "/* PLAYER_SCRIPT */",
             include_str!("rotary_space/listen.js"),
@@ -120,15 +127,18 @@ fn write_page(
     Ok(())
 }
 
-pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
+fn render_collection(
+    directory: &Path,
+    group: &[RotaryScene],
+    scores: [Passage; 3],
+) -> Result<Vec<Value>, Box<dyn Error>> {
     let raw = directory.join("raw");
     fs::create_dir_all(&raw)?;
     let mut stats = String::from(
         "passage,scene,raw_lufs,raw_dbtp,gain_db,matched_lufs,matched_dbtp,correlation,mono_db,mono_40_800_db,mono_800_2400_db,mono_2400_10000_db\n",
     );
-    let group = rotary_scenes();
     let mut audio = Vec::new();
-    for passage in passages() {
+    for passage in scores {
         let tracks = group
             .iter()
             .map(|s| render(s, &passage))
@@ -161,13 +171,60 @@ pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
         audio.push(json!({"id":passage.id,"name":passage.name,"cue":passage.cue,"clips":clips}));
     }
     fs::write(directory.join("spatial.csv"), stats)?;
+    Ok(audio)
+}
+
+fn character_passages() -> [Passage; 3] {
+    let [_, mut chorus, ramp] = passages();
+    chorus.score.events.sort_by_key(|event| event.frame);
+    let mut score = Performance {
+        events: Vec::new(),
+        frames: 6 * SAMPLE_RATE,
+    };
+    score.chord(85, 5500, &[50, 57, 60, 64, 69, 74], 5, 96);
+    score.swell(0, 38, 127);
+    score.swell(3300, 127, 38);
+    score.events.sort_by_key(|event| event.frame);
+    let swell = Passage {
+        id: "swell",
+        name: "Expression",
+        cue: "Listen for grain as the pedal opens. Full expression from 1.6 to 3.3 seconds.",
+        scanner: ScannerMode::Chorus3,
+        score,
+    };
+    [swell, chorus, ramp]
+}
+
+pub fn run_character(directory: &Path) -> Result<(), Box<dyn Error>> {
+    let [central, _, twin, _, _] = rotary_scenes();
+    let mut variants = rf_organ_plugin::character_scenes().into_iter();
+    let mut group = vec![central];
+    group.extend(variants.by_ref().take(5));
+    group.push(twin);
+    group.extend(variants);
+    let audio = render_collection(directory, &group, character_passages())?;
     let ids: Vec<_> = group.iter().map(|s| s.id).collect();
-    write_page(&directory.join("listen.html"), &group, &audio, &ids)?;
+    write_page(&directory.join("listen.html"), &group, &audio, &ids, true)?;
+    println!(
+        "RF_ORGAN_CHARACTER path={} scenes={} passages={}",
+        directory.display(),
+        group.len(),
+        audio.len()
+    );
+    Ok(())
+}
+
+pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
+    let group = rotary_scenes();
+    let audio = render_collection(directory, &group, passages())?;
+    let ids: Vec<_> = group.iter().map(|s| s.id).collect();
+    write_page(&directory.join("listen.html"), &group, &audio, &ids, false)?;
     write_page(
         &directory.join("twin-room.html"),
         &group,
         &audio,
         &["twin-sides", "room-arc", "twin-room"],
+        false,
     )?;
     println!(
         "RF_ORGAN_ROTARY_SPACE path={} scenes={} passages={}",

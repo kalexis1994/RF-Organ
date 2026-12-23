@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! RackForge adapter for the RF-Organ physical-model instrument.
 
+mod character_scenes;
 mod pedal;
 mod player_sessions;
 mod rotary_scenes;
 mod settings;
 
+pub use character_scenes::character_scenes;
 use pedal::{HOLD_TO_BRAKE_S, SpeedPedal, Switch};
 use rackforge_plugin_sdk::{
     MIDI_FAMILY_CONTROL, MIDI_FAMILY_NOTE, MIDI2_FLAG_ORIGIN_7BIT, MIDI2_KIND_CONTROL_CHANGE,
@@ -22,7 +24,7 @@ pub use settings::{PARAMETER_COUNT, SCANNER_MODE, Settings, presets};
 
 pub const MAX_FRAMES: u32 = 4096;
 pub const MAX_EVENTS: usize = 256;
-pub const STATE_VERSION: u32 = 24;
+pub const STATE_VERSION: u32 = 25;
 pub const STATE_BYTES: usize = state_bytes(PARAMETER_COUNT);
 
 /// Every state this plugin has written, as its version and how many
@@ -53,6 +55,7 @@ const STATE_LAYOUTS: [(u32, usize); STATE_VERSION as usize] = [
     (21, 95),
     (22, 96),
     (23, 97),
+    (24, 98),
     (STATE_VERSION, PARAMETER_COUNT),
 ];
 
@@ -675,6 +678,19 @@ mod tests {
             assert!(restored.load_state(&saved), "cannot restore {id}");
             assert_eq!(restored.settings, settings, "{id}");
         }
+    }
+
+    #[test]
+    fn opening_a_version_24_state_after_fusion_restores_the_original_cabinet() {
+        let mut processor = RfOrganProcessor::default();
+        assert!(processor.load_preset("twin-sides"));
+        let reference = processor.settings;
+        let mut state = [0; STATE_BYTES];
+        assert_eq!(processor.save_state(&mut state), Some(STATE_BYTES));
+        state[4..8].copy_from_slice(&24_u32.to_le_bytes());
+        assert!(processor.load_preset("central-fusion"));
+        assert!(processor.load_state(&state[..written_bytes(24)]));
+        assert_eq!(processor.settings, reference);
     }
 
     #[test]

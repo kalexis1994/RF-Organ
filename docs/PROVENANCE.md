@@ -238,6 +238,7 @@ survey should look, not where the truth is.
 | `vibrato_line::CAPACITANCE_F` | documented | Component values of the line's shunt capacitors. |
 | `vibrato_line::DIVIDERS` | documented | The six tap dividers' resistances. |
 | `vibrato_line::DEPTH_TERMINAL_NODES` | documented | Which ladder nodes each depth position wires to the terminals. |
+| `character::VOICES` | provisional | Three pre-cabinet voice delays, excursions and modulation rates selected for comparison without hardware calibration. |
 | `rotary::REFLECTIONS` | provisional | Three early reflections' levels and delays; none measured. |
 
 ## Not part of the model

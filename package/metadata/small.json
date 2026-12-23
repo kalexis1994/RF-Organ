@@ -860,6 +860,24 @@
           ]
         },
         {
+          "parameter": "rotary-wall-motion",
+          "label": "Wall Motion",
+          "format": "percent",
+          "frames": ["@mic"]
+        },
+        {
+          "parameter": "rotary-scanner-bloom",
+          "label": "Bloom",
+          "format": "percent",
+          "frames": ["@electronics"]
+        },
+        {
+          "parameter": "rotary-ensemble-mix",
+          "label": "Ensemble",
+          "format": "percent",
+          "frames": ["@electronics"]
+        },
+        {
           "parameter": "rotary-sustain-pedal",
           "label": "Sustain",
           "frames": [

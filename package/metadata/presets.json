@@ -30,6 +30,16 @@
       "id": "rotary-space",
       "name": "Rotary Space",
       "order": 5
+    },
+    {
+      "id": "character-central",
+      "name": "Character Central",
+      "order": 6
+    },
+    {
+      "id": "character-twin",
+      "name": "Character Twin",
+      "order": 7
     }
   ],
   "presets": [
@@ -459,6 +469,146 @@
         "stereo"
       ],
       "description": "Side microphones on both rotors with the stronger early reflections of Room Arc."
+    },
+    {
+      "id": "central-organic",
+      "name": "Central Organic",
+      "bank": "character-central",
+      "editable": false,
+      "category": "Organ",
+      "order": 0,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "A moving first reflection from each rotor at the opposite wall."
+    },
+    {
+      "id": "central-bloom",
+      "name": "Central Bloom",
+      "bank": "character-central",
+      "editable": false,
+      "category": "Organ",
+      "order": 1,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "A stronger vibrato pickup in the scanner chorus return."
+    },
+    {
+      "id": "central-velvet",
+      "name": "Central Velvet",
+      "bank": "character-central",
+      "editable": false,
+      "category": "Organ",
+      "order": 2,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "More cabinet drive for a grainier attack at full expression."
+    },
+    {
+      "id": "central-ensemble",
+      "name": "Central Ensemble",
+      "bank": "character-central",
+      "editable": false,
+      "category": "Organ",
+      "order": 3,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "Three pitch-modulated voices feeding the rotary amplifier."
+    },
+    {
+      "id": "central-fusion",
+      "name": "Central Fusion",
+      "bank": "character-central",
+      "editable": false,
+      "category": "Organ",
+      "order": 4,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "Moving reflections, scanner bloom, cabinet drive and a lighter ensemble."
+    },
+    {
+      "id": "twin-organic",
+      "name": "Twin Organic",
+      "bank": "character-twin",
+      "editable": false,
+      "category": "Organ",
+      "order": 0,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "A moving first reflection from each rotor at the opposite wall."
+    },
+    {
+      "id": "twin-bloom",
+      "name": "Twin Bloom",
+      "bank": "character-twin",
+      "editable": false,
+      "category": "Organ",
+      "order": 1,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "A stronger vibrato pickup in the scanner chorus return."
+    },
+    {
+      "id": "twin-velvet",
+      "name": "Twin Velvet",
+      "bank": "character-twin",
+      "editable": false,
+      "category": "Organ",
+      "order": 2,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "More cabinet drive for a grainier attack at full expression."
+    },
+    {
+      "id": "twin-ensemble",
+      "name": "Twin Ensemble",
+      "bank": "character-twin",
+      "editable": false,
+      "category": "Organ",
+      "order": 3,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "Three pitch-modulated voices feeding the rotary amplifier."
+    },
+    {
+      "id": "twin-fusion",
+      "name": "Twin Fusion",
+      "bank": "character-twin",
+      "editable": false,
+      "category": "Organ",
+      "order": 4,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "character"
+      ],
+      "description": "Moving reflections, scanner bloom, cabinet drive and a lighter ensemble."
     }
   ]
 }
