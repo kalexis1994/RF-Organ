@@ -2313,6 +2313,10 @@ fn percussion_touch_probe() -> Result<Vec<Measurement>, String> {
 /// where the tone is not: well above the wheel's own harmonics, during the
 /// first few milliseconds, against the steady level the note settles to.
 fn key_click_probe() -> Result<(Vec<Measurement>, String), String> {
+    key_click_with_bounce(0.45)
+}
+
+fn key_click_with_bounce(bounce: f32) -> Result<(Vec<Measurement>, String), String> {
     const BUS: usize = 2;
     const SILENCE: usize = SAMPLE_RATE / 200;
     const ONSET: usize = SAMPLE_RATE / 100;
@@ -2330,7 +2334,7 @@ fn key_click_probe() -> Result<(Vec<Measurement>, String), String> {
     ] {
         let mut engine = clean_engine()?;
         assert!(engine.set_key_click(amount));
-        assert!(engine.set_contact_bounce(0.0));
+        assert!(engine.set_contact_bounce(bounce));
         assert!(engine.set_manual_drawbar(OrganPart::Upper, Registration::AdjustB, BUS, 8));
         // Silence first. The arrival is a discontinuity and a discontinuity
         // has to have something before it: keying on the first rendered sample
@@ -3017,26 +3021,10 @@ mod tests {
         assert_eq!(release.lines().count(), SAMPLE_RATE / 10 + 1);
     }
 
-    /// The drum radiates without a rotating tone shelf, so what reaches the
-    /// microphones is the geometry and nothing else: its deviation has to
-    /// land on what the path lengths predict. The horn carries a shelf that
-    /// turns with it, which adds phase modulation of its own, so its measured
-    /// deviation is larger and no longer symmetric.
-    /// The drive's unsteadiness has to reach every wheel at once, in the
-    /// same proportion, because they are geared to one shaft. Two notes an
-    /// octave and a half apart are measured together and have to agree; a
-    /// generator whose wheels drifted on their own would not.
-    /// The ladder's corner drifts with the clock, and this pins how much.
-    ///
-    /// That drift is the price of an unwarped step, and the price was chosen
-    /// deliberately: warping the discretisation at the corner removes it
-    /// entirely - 4.78 dB of spread becomes 0.001 - but scales the ladder's
-    /// delay with the clock, and the vibrato depth that delay produces then
-    /// moves 8.7 dB across the same rates. A delay line is kept as a delay.
-    /// `vibrato_line.rs` carries the argument; this holds the number, so that
-    /// a change to the discretisation has to come past a measurement.
+    /// Measure the gain across all five host rates. A single bilinear
+    /// step per sample used to move 5 kHz by 6.06 dB and the corner by 4.78.
     #[test]
-    fn the_ladder_corner_drifts_by_the_amount_the_step_costs() {
+    fn the_scanner_substeps_bound_high_frequency_drift() {
         let (measurements, csv) = with_analysis_stack(scanner_cutoff_probe);
         let value = |metric: &str| {
             measurements
@@ -3057,17 +3045,8 @@ mod tests {
         let lowest = corner.iter().copied().fold(f64::MAX, f64::min);
         let highest = corner.iter().copied().fold(f64::MIN, f64::max);
         let drift = highest - lowest;
-        assert!(
-            (3.0..6.0).contains(&drift),
-            "the corner drifted {drift} dB across the rates: {corner:?}"
-        );
-        // The faster the clock the closer the corner gets to the circuit, so
-        // the drift has a direction and not only a size.
-        assert!(
-            corner[corner.len() - 1] > corner[0],
-            "the drift lost its direction: {corner:?}"
-        );
-        assert!(value("rate-spread") < 8.0);
+        assert!(drift < 1.2, "corner gain spread {drift} dB: {corner:?}");
+        assert!(value("rate-spread") < 1.2);
         assert!(value("corner-gain") < 0.0);
     }
 
@@ -3160,28 +3139,31 @@ mod tests {
     /// abruptly or not - so the measurement has to find them in that order.
     #[test]
     fn the_key_click_control_runs_from_no_click_to_a_click() {
-        let (measurements, _) = with_analysis_stack(|| key_click_probe().unwrap());
-        let value = |probe: &str| {
-            measurements
-                .iter()
-                .find(|measurement| measurement.probe == probe)
-                .expect("probe")
-                .value
-        };
-        let off = value("key-click-off");
-        let quarter = value("key-click-quarter");
-        let half = value("key-click-half");
-        let full = value("key-click-full");
-        // At zero the arrival is no louder than the tone's own motion, which
-        // is what "no click at the onset" has to mean when the click is
-        // measured against the tone that follows it.
-        assert!(off < 1.0, "the softest arrival still clicked: {off} dB");
-        // And it grows from there, in order, to something plainly audible.
-        assert!(
-            off < quarter && quarter < half && half < full,
-            "the click did not grow in order: {off} {quarter} {half} {full}"
-        );
-        assert!(full > 15.0, "the abrupt arrival barely clicked: {full} dB");
+        for bounce in [0.0, 0.45] {
+            let (measurements, _) =
+                with_analysis_stack(move || key_click_with_bounce(bounce).unwrap());
+            let value = |probe: &str| {
+                measurements
+                    .iter()
+                    .find(|measurement| measurement.probe == probe)
+                    .expect("probe")
+                    .value
+            };
+            let off = value("key-click-off");
+            let quarter = value("key-click-quarter");
+            let half = value("key-click-half");
+            let full = value("key-click-full");
+            // At zero the arrival is no louder than the tone's own motion, which
+            // is what "no click at the onset" has to mean when the click is
+            // measured against the tone that follows it.
+            assert!(off < 1.0, "the softest arrival still clicked: {off} dB");
+            // And it grows from there, in order, to something plainly audible.
+            assert!(
+                off < quarter && quarter < half && half < full,
+                "the click did not grow in order: {off} {quarter} {half} {full}"
+            );
+            assert!(full > 15.0, "the abrupt arrival barely clicked: {full} dB");
+        }
     }
     /// Hammond's contact page carries a delay with a published ceiling of
     /// 725.6 ms, and its percussion page describes a key "pressed very slowly"
@@ -3391,6 +3373,27 @@ mod tests {
                 "{probe} {}",
                 gain(probe)
             );
+        }
+        // The series resistor returns an unscanned signal in chorus.
+        // A gain-only difference would leave relative sidebands unchanged.
+        for metric in ["lower-sideband", "upper-sideband"] {
+            let sideband = |name: &str| {
+                measurements
+                    .iter()
+                    .find(|m| m.probe == name && m.metric == metric)
+                    .unwrap()
+                    .value
+            };
+            for depth in 1..=3 {
+                let vibrato = sideband(&format!("scanner-v{depth}"));
+                let chorus = sideband(&format!("scanner-c{depth}"));
+                assert!(
+                    chorus < vibrato - 6.0,
+                    "{metric} at depth {depth}: V={vibrato} C={chorus}"
+                );
+            }
+            assert!(sideband("scanner-c1") < sideband("scanner-c2"));
+            assert!(sideband("scanner-c2") < sideband("scanner-c3"));
         }
         // The line is a lowpass: 8 kHz comes back well below 1 kHz.
         let high = response

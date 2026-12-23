@@ -70,7 +70,7 @@ pub fn survey() -> Result<Vec<Invariant>, String> {
 }
 
 fn survey_inner() -> Result<Vec<Invariant>, String> {
-    let probes: [ProbeSpec; 11] = [
+    let probes: [ProbeSpec; 12] = [
         ("tonewheel-a4", "frequency", "Hz", 0.05, tonewheel_frequency),
         (
             "tonewheel-a4",
@@ -81,7 +81,8 @@ fn survey_inner() -> Result<Vec<Invariant>, String> {
         ),
         ("chord-888", "steady-level", "dBFS", 0.5, chord_level),
         ("percussion-fast", "t60", "s", 0.02, percussion_t60),
-        ("scanner-c3", "sideband", "dBc", 1.0, scanner_sideband),
+        ("scanner-c3", "sideband", "dBc", 1.0, chorus_sideband),
+        ("scanner-v3", "sideband", "dBc", 1.0, vibrato_sideband),
         ("rotary-tremolo", "horn-rate", "Hz", 0.05, rotary_horn_rate),
         ("rotary-tremolo", "horn-t63", "s", 0.05, rotary_horn_t63),
         ("expression-50", "mid-gain", "dB", 0.3, expression_gain),
@@ -229,11 +230,19 @@ fn percussion_t60(rate: u32) -> Result<f64, String> {
     decay_time(&curve, 0.001).ok_or_else(|| format!("percussion did not decay at {rate} Hz"))
 }
 
-fn scanner_sideband(rate: u32) -> Result<f64, String> {
+fn vibrato_sideband(rate: u32) -> Result<f64, String> {
+    scanner_sideband(rate, ScannerMode::Vibrato3)
+}
+
+fn chorus_sideband(rate: u32) -> Result<f64, String> {
+    scanner_sideband(rate, ScannerMode::Chorus3)
+}
+
+fn scanner_sideband(rate: u32, mode: ScannerMode) -> Result<f64, String> {
     const CARRIER: f64 = 1_000.0;
     const MODULATION: f64 = 6.9;
     let mut scanner = ScannerVibrato::new(rate as f32);
-    scanner.set_mode(ScannerMode::Chorus3);
+    scanner.set_mode(mode);
     let skip = rate as usize / 2;
     let keep = rate as usize * 2;
     let mut samples = Vec::with_capacity(keep);
@@ -548,7 +557,8 @@ mod tests {
             ("expression", 0.3, expression_gain as Probe),
             ("tone", 0.5, tone_gain as Probe),
             ("transformer", 0.5, transformer_third_order as Probe),
-            ("scanner", 1.0, scanner_sideband as Probe),
+            ("chorus", 1.0, chorus_sideband as Probe),
+            ("vibrato", 1.0, vibrato_sideband as Probe),
         ] {
             let values = RATES.map(|rate| measure(rate).expect("probe"));
             let baseline = values[BASELINE];
@@ -571,7 +581,7 @@ mod tests {
     #[ignore = "renders the full generator at five sample rates"]
     fn every_measured_quantity_survives_the_supported_sample_rates() {
         let invariants = survey().expect("survey");
-        assert_eq!(invariants.len(), 11);
+        assert_eq!(invariants.len(), 12);
         let failures = invariants
             .iter()
             .filter(|invariant| !invariant.holds())

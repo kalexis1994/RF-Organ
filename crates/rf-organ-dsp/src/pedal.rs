@@ -2,6 +2,7 @@
 
 use core::f32::consts::TAU;
 
+use crate::contact::{Bounce, Contact};
 use crate::manual::Keying;
 use crate::model::{Knob, Model};
 use crate::tonewheel::TONEWHEEL_COUNT;
@@ -34,102 +35,6 @@ const CONTACT_OFFSETS: [usize; PEDAL_CONTACT_COUNT] = [40, 43, 31, 36, 12, 24, 0
 // uses 20, 5 and 5 ohm branches and deliberately omits the low bus.
 const SIXTEEN_BUS_GAINS: [f32; PEDAL_BUS_COUNT] = [10.0 / 470.0, 10.0 / 47.0, 1.0, 1.0];
 const EIGHT_BUS_GAINS: [f32; PEDAL_BUS_COUNT] = [0.25, 1.0, 1.0, 0.0];
-
-#[derive(Clone, Copy)]
-struct Contact {
-    wheel: u8,
-    gate: f32,
-    /// How much of the way the gate travels per sample once the contact is
-    /// making, as on the manuals: one is the abrupt arrival a console gives
-    /// and anything less is the same contact closing more gently.
-    rise: f32,
-    target: bool,
-    delay: u32,
-    bounce_left: u32,
-    period: u16,
-    period_left: u16,
-    noise: u32,
-}
-
-impl Contact {
-    const EMPTY: Self = Self {
-        wheel: 0,
-        gate: 0.0,
-        rise: 1.0,
-        target: false,
-        delay: 0,
-        bounce_left: 0,
-        period: 1,
-        period_left: 0,
-        noise: 1,
-    };
-
-    fn schedule(
-        &mut self,
-        target: bool,
-        delay: u32,
-        bounce: u32,
-        period: u16,
-        seed: u32,
-        rise: f32,
-    ) {
-        self.rise = rise;
-        self.target = target;
-        self.delay = delay;
-        self.bounce_left = bounce;
-        self.period = period.max(1);
-        self.period_left = 0;
-        self.noise = seed.max(1);
-    }
-
-    /// See the manual's contact: nothing left to count down, nothing left to
-    /// bounce, gate already where the key put it.
-    const fn settled(&self) -> bool {
-        self.delay == 0 && self.bounce_left == 0 && self.gate == if self.target { 1.0 } else { 0.0 }
-    }
-
-    fn tick(&mut self) {
-        if self.delay > 0 {
-            self.delay -= 1;
-            return;
-        }
-        if self.bounce_left == 0 {
-            // The click is the arrival, so how fast it arrives is the only
-            // thing there is to turn down.
-            let target = f32::from(self.target);
-            self.gate = if self.rise >= 1.0 {
-                target
-            } else if target > self.gate {
-                (self.gate + self.rise).min(target)
-            } else {
-                (self.gate - self.rise).max(target)
-            };
-            return;
-        }
-        self.bounce_left -= 1;
-        if self.period_left == 0 {
-            self.noise ^= self.noise << 13;
-            self.noise ^= self.noise >> 17;
-            self.noise ^= self.noise << 5;
-            let settled = self.noise & 3 == 0;
-            self.gate = f32::from(if settled { self.target } else { !self.target });
-            self.period_left = self.period;
-        } else {
-            self.period_left -= 1;
-        }
-        if self.bounce_left == 0 {
-            self.gate = f32::from(self.target);
-        }
-    }
-
-    fn reset(&mut self) {
-        self.gate = 0.0;
-        self.target = false;
-        self.delay = 0;
-        self.bounce_left = 0;
-        self.period_left = 0;
-    }
-}
 
 #[derive(Clone, Copy)]
 struct PedalKey {
@@ -309,7 +214,7 @@ impl Pedalboard {
             }
             let mut settling = false;
             for contact in &mut key.contacts {
-                contact.tick();
+                contact.tick(Bounce::Pedal);
                 settling |= !contact.settled();
             }
             key.settling = settling;

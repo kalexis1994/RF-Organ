@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+use crate::contact::{Bounce, Contact};
 use crate::model::{Knob, Model};
 use crate::preset::PRESET_COUNT;
 use crate::taper::KEY_TAPER;
@@ -299,117 +300,6 @@ pub fn drawbar_wheel(key: usize, bus: usize) -> Option<usize> {
 }
 
 #[derive(Clone, Copy)]
-struct Contact {
-    wheel: u8,
-    /// What this contact's tapering wire lets through of its wheel.
-    taper: f32,
-    gate: f32,
-    /// How much of the way the gate travels per sample once the contact is
-    /// making. One is the abrupt arrival a console gives and anything less is
-    /// the same contact closing more gently.
-    rise: f32,
-    target: bool,
-    delay: u32,
-    bounce_left: u32,
-    period: u16,
-    period_left: u16,
-    noise: u32,
-    /// How far this contact still travels between touches, as a share of
-    /// its first bounce. See `BOUNCE_RESTITUTION`.
-    bounce_travel: f32,
-}
-
-impl Contact {
-    const EMPTY: Self = Self {
-        wheel: 0,
-        taper: 1.0,
-        gate: 0.0,
-        rise: 1.0,
-        target: false,
-        delay: 0,
-        bounce_left: 0,
-        period: 1,
-        period_left: 0,
-        noise: 1,
-        bounce_travel: 1.0,
-    };
-
-    fn schedule(
-        &mut self,
-        target: bool,
-        delay: u32,
-        bounce: u32,
-        period: u16,
-        seed: u32,
-        rise: f32,
-    ) {
-        self.rise = rise;
-        self.target = target;
-        self.delay = delay;
-        self.bounce_left = bounce;
-        self.period = period.max(1);
-        self.period_left = 0;
-        self.noise = seed.max(1);
-        self.bounce_travel = 1.0;
-    }
-
-    /// A contact with nothing left to do: no delay to count down, no bounce
-    /// left, and its gate already where the key put it. Ticking it again
-    /// cannot change anything, which is what lets the scan skip whole keys.
-    fn settled(&self) -> bool {
-        self.delay == 0 && self.bounce_left == 0 && self.gate == if self.target { 1.0 } else { 0.0 }
-    }
-
-    fn tick(&mut self, restitution: f32) -> bool {
-        if self.delay > 0 {
-            self.delay -= 1;
-            return false;
-        }
-        let before = self.gate;
-        if self.bounce_left == 0 {
-            // The click is the arrival, so how fast it arrives is the only
-            // thing there is to turn down.
-            let target = if self.target { 1.0 } else { 0.0 };
-            self.gate = if self.rise >= 1.0 {
-                target
-            } else if target > self.gate {
-                (self.gate + self.rise).min(target)
-            } else {
-                (self.gate - self.rise).max(target)
-            };
-        } else {
-            self.bounce_left -= 1;
-            if self.period_left == 0 {
-                self.noise ^= self.noise << 13;
-                self.noise ^= self.noise >> 17;
-                self.noise ^= self.noise << 5;
-                // How likely the contact is to be found away from where the
-                // key is taking it, which is how far it still travels. At
-                // the first touch that is a certainty; by the seventh it is
-                // one chance in a hundred, and the contact has closed
-                // without anything having to declare it closed.
-                let draw = (self.noise >> 8) as f32 / (1_u32 << 24) as f32;
-                let travelling = draw < self.bounce_travel;
-                let closed = if travelling {
-                    !self.target
-                } else {
-                    self.target
-                };
-                self.gate = if closed { 1.0 } else { 0.0 };
-                self.bounce_travel *= restitution;
-                self.period_left = self.period;
-            } else {
-                self.period_left -= 1;
-            }
-            if self.bounce_left == 0 {
-                self.gate = if self.target { 1.0 } else { 0.0 };
-            }
-        }
-        self.gate != before
-    }
-}
-
-#[derive(Clone, Copy)]
 struct Key {
     active: bool,
     /// Whether this key has already touched a contact during the press it is
@@ -673,19 +563,21 @@ impl Manual {
             if !key.settling {
                 continue;
             }
+            let mut first_touch = false;
             let mut settling = false;
             for (bus, contact) in key.contacts.iter_mut().enumerate() {
                 let before = contact.gate;
-                if contact.tick(restitution) {
+                if contact.tick(Bounce::Manual { restitution }) {
                     let level = self.levels[bus];
                     self.wheel_gains[contact.wheel as usize] +=
                         (contact.gate - before) * level * contact.taper;
                 }
                 // The first of the nine to touch anything, whichever it is.
-                touched |= before == 0.0 && contact.gate > 0.0 && !key.touched;
+                first_touch |= before == 0.0 && contact.gate > 0.0 && !key.touched;
                 settling |= !contact.settled();
             }
-            if touched {
+            if first_touch {
+                touched = true;
                 key.touched = true;
             }
             if !key.active && key.contacts.iter().all(|contact| contact.gate == 0.0) {
@@ -777,20 +669,20 @@ impl Manual {
         output * self.keying.manual_bus_gain
     }
 
-    pub fn is_active(&self, note: u8) -> Option<bool> {
-        key_index(note).map(|key| self.keys[key].active)
+    pub fn has_held_keys(&self) -> bool {
+        self.held != 0
     }
 
     pub fn reset(&mut self) {
         self.wheel_gains.fill(0.0);
+        self.held = 0;
+        self.took_first_contact = false;
         for key in &mut self.keys {
             key.active = false;
+            key.touched = false;
             key.settling = false;
             for contact in &mut key.contacts {
-                contact.gate = 0.0;
-                contact.target = false;
-                contact.delay = 0;
-                contact.bounce_left = 0;
+                contact.reset();
             }
         }
     }
@@ -1098,10 +990,10 @@ mod tests {
         let key = usize::from(60 - MANUAL_FIRST_NOTE);
 
         assert!(manual.note_on(60, 1.0));
-        let pressing = manual.keys[key].contacts[0].rise;
+        let pressing = manual.keys[key].contacts[0].rise();
         let _ = settle(&mut manual, key);
         assert!(manual.note_off(60, 1.0));
-        let releasing = manual.keys[key].contacts[0].rise;
+        let releasing = manual.keys[key].contacts[0].rise();
 
         // Spelled out rather than taken from the constant: a test that
         // reads the number it is checking cannot fail when it moves.
@@ -1136,6 +1028,41 @@ mod tests {
         );
         let (last_movement, _) = settle(&mut manual, key);
         assert_eq!(last_movement, 0, "reset left something still moving");
+    }
+
+    #[test]
+    fn panic_clears_leakage_count_and_contact_edges_even_during_a_chord() {
+        let mut manual = Manual::new(48_000.0, &crate::preset::UPPER_PRESETS);
+        for _ in 0..40 {
+            for note in 48..56 {
+                assert!(manual.note_on(note, 0.8));
+            }
+            for _ in 0..480 {
+                manual.tick_contacts();
+            }
+            assert!(manual.leakage_gain() > 1.0);
+            manual.reset();
+            assert!(!manual.has_held_keys());
+            assert!(!manual.took_first_contact());
+            assert!(manual.keys.iter().all(|key| !key.touched));
+            assert!(manual.note_on(60, 0.8));
+            assert_eq!(manual.leakage_gain(), 1.0);
+            manual.reset();
+        }
+    }
+
+    #[test]
+    fn a_first_touch_belongs_only_to_the_key_that_closed() {
+        let mut manual = Manual::new(48_000.0, &crate::preset::UPPER_PRESETS);
+        assert!(manual.set_contact_bounce(0.0));
+        assert!(manual.set_contact_spread(0.0));
+        assert!(manual.note_on(MANUAL_FIRST_NOTE, 1.0));
+        assert!(manual.set_contact_bounce(1.0));
+        assert!(manual.note_on(MANUAL_FIRST_NOTE + 1, 1.0));
+        manual.tick_contacts();
+        assert!(manual.took_first_contact());
+        assert!(manual.keys[0].touched);
+        assert!(!manual.keys[1].touched);
     }
 
     #[test]

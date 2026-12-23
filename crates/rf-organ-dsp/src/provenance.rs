@@ -527,6 +527,14 @@ pub const CONSTANTS: &[Constant] = &[
         "Root L over C of a uniform section; a change of variable.",
     ),
     c(
+        "vibrato_line::SWITCH_SECONDS",
+        vibrato_line::SWITCH_SECONDS,
+        "s",
+        Derived,
+        Exact,
+        "Software crossfade over two nominal ladder transit times (2 N L / Z). No mechanical switch timing is assumed.",
+    ),
+    c(
         "vibrato_line::ROTOR_HZ",
         f(vibrato_line::ROTOR_HZ),
         "Hz",
@@ -1299,7 +1307,8 @@ mod tests {
     use crate::model::{Knob, Model};
 
     /// The modules whose scalars the model is built from, as source text.
-    const SOURCES: [(&str, &str); 13] = [
+    const SOURCES: [(&str, &str); 14] = [
+        ("contact", include_str!("contact.rs")),
         ("electronics", include_str!("electronics.rs")),
         ("leslie_amp", include_str!("leslie_amp.rs")),
         ("lib", include_str!("lib.rs")),

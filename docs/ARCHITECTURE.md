@@ -70,13 +70,26 @@ triplet exists.
 
 ## Vibrato and chorus
 
-The vibrato/chorus is the documented circuit rather than a modulated delay: an
-eighteen-section LC ladder, terminated and tapped at nineteen nodes, scanned by
-a sixteen-stack capacitive rotor that crossfades between adjacent terminals as
-it travels out to the ninth terminal and back. The depth tablet selects which
-ladder nodes the nine terminals reach; the vibrato/chorus tablet shorts or
-restores the 22 kΩ source resistor, and the chorus character follows from that
-rather than from mixing a dry copy.
+The scanner traverses nine terminals along an eighteen-section LC ladder.
+It makes one round trip per revolution. The selector maps each depth to
+its own tap set. Both switch positions read the same rotor angle.
+
+The B-3/C-3 service manual, section 5-23, describes the chorus output as
+the combination of a scanned signal and the voltage across a series
+resistor. The model reads the undivided input node before applying any
+tap gain. The return is `input - node_1 + scanned_tap`. Vibrato shorts the
+22 kΩ resistor and forces node 1 to the input, giving a zero series drop.
+Chorus retains the frequency-dependent voltage drop. The former inverse
+insertion-loss gain would amplify the combined signal twice and is removed.
+The AO-28 drive and recovery stages still need independent measurements.
+
+The two circuits have separate state arrays. Their currents and voltages
+occupy different indices. Only paths with nonzero gain run. On a switch
+the outputs crossfade for two nominal LC transit times, about 1.61 ms.
+A second switch during the fade starts at the current gains. Once a path
+leaves the mix its stored charge and previous input are cleared. Bypass
+keeps the rotor turning. Upper and lower tablet sends ramp independently
+over the same interval. Percussion joins downstream of these switches.
 
 The ladder is linear and its coefficients never change while audio runs, so
 each switch position is discretised once with the trapezoidal rule. Interleaving
@@ -101,6 +114,13 @@ a console played fast and detached delivers less percussion on each note than
 one played with gaps. Both time constants are provisional and the laboratory
 measures them: the attack in quarter-millisecond windows, the recovery as peak
 level against the gap since the last release.
+
+A spring's open or closed state drives a separate electrical gate. The
+Key Click control shapes every edge, including the final bounce. Manuals
+and pedals share this gate and retain their own mechanical bounce rules.
+A manual owns its held count for both leakage and percussion. Panic
+clears per-key first-touch flags and pending triggers without rephasing
+the generator. Normal release continues to use the contact schedule.
 
 Keying reaches the generator through nine contacts per key, which close over a
 few milliseconds with the highest first, and the laboratory times them one
@@ -137,9 +157,9 @@ fitting the model's own captures first.
 
 ## Generator
 
-The 91 wheels turn continuously and each one carries its own output level, so
-a measured generator's taper can be applied wheel by wheel; it is flat until
-one is measured. Each wheel also carries a once-per-revolution level change for
+The 91 wheels turn continuously. The shipped TAPER and KEY_TAPER tables
+set their levels and the attenuation of each key contact. Each wheel
+also carries a once-per-revolution level change for
 the eccentricity Hammond documents, at a rate of its tone divided by its tooth
 count — about 16 Hz at the bottom of the generator and 31 Hz at the top.
 
@@ -446,16 +466,12 @@ copy of it; a range that moves in the DSP moves there too.
   as reaching the angle needs - up to about two seconds from Chorale - which
   is a departure from a constant rate that the laboratory reports rather than
   hides.
-- The vibrato line uses the documented component values with an unwarped
-  bilinear transform. Its corner therefore drifts 4.78 dB across the supported
-  rates, which is measured and held by a test. Warping the step removes that
-  drift and scales the ladder's delay with the clock instead, which moves the
-  vibrato depth 8.7 dB; a delay line is kept as a delay. See
-  `docs/CALIBRATION.md`. The cutoff is placed by the components rather than
-  fitted; the scanner runs at 6.9 Hz and its plate overlap is modelled as a
-  linear crossfade. The AO-28 vibrato amplifier that drives and recovers the
-  line is not modelled: a make-up gain derived from the circuit stands in for
-  it, which is what keeps the chorus position from arriving 11 dB down.
+- The line uses linear input interpolation and one to six trapezoidal
+  steps per host frame. The host rate still sets the scanner clock.
+  The five-rate V1 survey reports a 1.00 dB spread at the nominal corner
+  and 0.63 dB at 5 kHz. See [Calibration](CALIBRATION.md).
+  The rotor rate of 6.9 Hz, linear plate overlap and scanner recovery
+  remain empirical targets. The software fade keeps switching bounded.
 - Contact bounce, matching-transformer, console tube-stage, expression-network
   and rotary constants are provisional.
 - The transformer cores lean, so both intermodulation orders are present. How

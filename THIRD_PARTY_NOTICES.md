@@ -194,9 +194,11 @@ ladder is linear and, with its states interleaved section by section,
 tridiagonal, so RF-Organ applies the trapezoidal rule and solves the resulting
 system directly each sample rather than building a wave-digital tree. No WDF
 adaptor, scattering equation or third-party implementation code is reproduced.
-The insertion-loss make-up that keeps the chorus position usable is a
-provisional stand-in for the AO-28 vibrato amplifier, derived from the
-resistor network rather than fitted.
+The chorus return follows section 5-23 of the Hammond B-3/C-3 service
+manual (https://synthmania.com/wp-content/uploads/2020/05/Hammond-Organ-B3-C3-Service-Manual.pdf#page=38).
+The unscanned voltage is the drop across the series resistor. The
+independent switch histories, transition duration and internal integration
+rate are RF-Organ implementation choices.
 
 ## Panel lettering
 

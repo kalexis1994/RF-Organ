@@ -920,9 +920,15 @@ mod tests {
     /// same chord with it clean.
     #[test]
     fn the_drive_reaches_the_cabinet_amplifier() {
-        let render = |drive: f64| {
+        let render = |drive: f64, cabinet_only: bool| {
             let mut processor = RfOrganProcessor::default();
             assert!(processor.load_preset("chorale-888"));
+            if cabinet_only {
+                assert!(processor.apply_settings(Settings {
+                    rotary_mix: 1.0,
+                    ..processor.settings
+                }));
+            }
             assert!(processor.set_parameter(settings::ROTARY_DRIVE, drive));
             assert!(processor.prepare(48_000.0, 512, 0, 2));
             let chord = [48, 52, 55, 60, 64, 67].map(|note| MidiEvent {
@@ -930,25 +936,39 @@ mod tests {
                 data: [0x90, note, 127],
                 length: 3,
             });
-            let mut output = [0.0_f32; 1024];
+            // Let the chorale start, then measure a full turn of the
+            // slower rotor (40 rpm) to avoid testing one microphone angle.
+            const BLOCK: usize = 480;
+            const SETTLE_BLOCKS: usize = 50;
+            const TURN_BLOCKS: usize = 150;
+            let mut output = [0.0_f32; BLOCK * 2];
             let (mut peak, mut power) = (0.0_f32, 0.0_f64);
-            for block in 0..60 {
+            for block in 0..SETTLE_BLOCKS + TURN_BLOCKS {
                 let midi: &[MidiEvent] = if block == 0 { &chord } else { &[] };
-                processor.process(&[], &mut output, midi, &[], 512, 0, 2);
-                if block >= 20 {
+                processor.process(&[], &mut output, midi, &[], BLOCK as u32, 0, 2);
+                if block >= SETTLE_BLOCKS {
                     for sample in output {
                         peak = peak.max(sample.abs());
                         power += f64::from(sample) * f64::from(sample);
                     }
                 }
             }
-            f64::from(peak) / (power / (40.0 * 1024.0)).sqrt()
+            f64::from(peak) / (power / (TURN_BLOCKS * BLOCK * 2) as f64).sqrt()
         };
-        let clean = render(0.0);
-        let driven = render(1.0);
+        // The original 10% compression criterion applies to the cabinet.
+        // The factory preset also carries an undriven signal, so check its
+        // direction separately instead of treating it as amplifier output.
+        let cabinet_clean = render(0.0, true);
+        let cabinet_driven = render(1.0, true);
         assert!(
-            driven < clean * 0.9,
-            "crest {clean:.3} clean, {driven:.3} driven"
+            cabinet_driven < 0.9 * cabinet_clean,
+            "cabinet crest {cabinet_clean:.3} clean, {cabinet_driven:.3} driven"
+        );
+        let preset_clean = render(0.0, false);
+        let preset_driven = render(1.0, false);
+        assert!(
+            preset_driven < preset_clean,
+            "preset crest {preset_clean:.3} clean, {preset_driven:.3} driven"
         );
     }
 
@@ -1174,6 +1194,50 @@ mod tests {
         let mut processor = RfOrganProcessor::default();
         assert!(processor.prepare(48_000.0, 256, 0, 2));
         processor
+    }
+
+    #[test]
+    fn a_cut_upper_key_can_play_percussion_again() {
+        for (controller, wide) in [
+            (120, false),
+            (123, false),
+            (120, true),
+            (123, true),
+            (0, false),
+        ] {
+            let mut processor = prepared();
+            assert!(processor.apply_settings(Settings {
+                drawbars_b: [0; 9],
+                percussion_enabled: true,
+                ..Settings::default()
+            }));
+            let strike = [note(0x90, 60, 100)];
+            assert!(play(&mut processor, &strike) > 0.001);
+            if controller == 0 {
+                processor.reset();
+            } else if wide {
+                let event = MidiEvent2 {
+                    frame: 0,
+                    kind: MIDI2_KIND_CONTROL_CHANGE,
+                    channel: 0,
+                    index: controller,
+                    flags: 0,
+                    value: 0,
+                    extra: 0,
+                };
+                processor.process_wide(&[], &mut [0.0; 512], &[], &[event], &[], 256, 0, 2);
+            } else {
+                play(&mut processor, &[note(0xb0, controller, 0)]);
+            }
+            for _ in 0..100 {
+                play(&mut processor, &[]);
+            }
+            assert!(play(&mut processor, &[]) < 1.0e-6);
+            assert!(
+                play(&mut processor, &strike) > 0.001,
+                "controller {controller} wide {wide}"
+            );
+        }
     }
 
     /// The twelve reverse-colour keys sit in the octave below each manual,

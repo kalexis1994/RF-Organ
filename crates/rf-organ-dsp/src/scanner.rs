@@ -30,20 +30,72 @@ impl ScannerMode {
         }
     }
 
-    /// Tap set of the depth selector: V1 and C1 share one, V2 and C2 the next
-    /// and V3 and C3 the widest.
-    const fn depth(self) -> usize {
-        match self {
-            Self::Off | Self::Vibrato1 | Self::Chorus1 => 0,
-            Self::Vibrato2 | Self::Chorus2 => 1,
-            Self::Vibrato3 | Self::Chorus3 => 2,
+    fn gains(self) -> [f32; 7] {
+        let mut gains = [0.0; 7];
+        gains[self as usize] = 1.0;
+        gains
+    }
+}
+
+/// Switch between taps over two nominal one-way trips through the LC
+/// line. This bounded software transition lets a cold ladder fill before
+/// it reaches full gain. It is not a measured mechanical switch time.
+struct SwitchFade<const N: usize> {
+    target: [f32; N],
+    gains: [f32; N],
+    origin: [f32; N],
+    frames: u32,
+    remaining: u32,
+    started: bool,
+}
+
+impl<const N: usize> SwitchFade<N> {
+    fn new(sample_rate: f32, initial: [f32; N]) -> Self {
+        let frames = (sample_rate * crate::vibrato_line::SWITCH_SECONDS as f32) as u32;
+        Self {
+            target: initial,
+            gains: initial,
+            origin: initial,
+            frames: frames.max(1),
+            remaining: 0,
+            started: false,
         }
     }
 
-    /// Whether the switch leaves the 22 kΩ source resistor in circuit, which
-    /// is the whole electrical difference between chorus and vibrato.
-    const fn chorus(self) -> bool {
-        matches!(self, Self::Chorus1 | Self::Chorus2 | Self::Chorus3)
+    fn select(&mut self, target: [f32; N]) {
+        if self.target == target {
+            return;
+        }
+        self.target = target;
+        if !self.started {
+            self.gains = target;
+            return;
+        }
+        self.origin = self.gains;
+        self.remaining = self.frames;
+    }
+
+    fn advance(&mut self) -> &[f32; N] {
+        self.started = true;
+        if self.remaining > 0 {
+            self.remaining -= 1;
+            let target = self.target;
+            if self.remaining == 0 {
+                self.gains = target;
+            } else {
+                let old = self.remaining as f32 / self.frames as f32;
+                for ((gain, origin), end) in self.gains.iter_mut().zip(self.origin).zip(target) {
+                    *gain = origin * old + end * (1.0 - old);
+                }
+            }
+        }
+        &self.gains
+    }
+
+    fn reset(&mut self) {
+        self.gains = self.target;
+        self.remaining = 0;
+        self.started = false;
     }
 }
 
@@ -51,7 +103,8 @@ impl ScannerMode {
 /// pickup. See `vibrato_line` for the circuit itself.
 pub struct ScannerVibrato {
     line: VibratoLine,
-    mode: ScannerMode,
+    selector: SwitchFade<7>,
+    manual_sends: SwitchFade<2>,
 }
 
 impl ScannerVibrato {
@@ -62,28 +115,35 @@ impl ScannerVibrato {
     pub fn with_model(sample_rate: f32, model: &crate::model::Model) -> Self {
         Self {
             line: VibratoLine::with_rotor(sample_rate, model[crate::model::Knob::ScannerRotorHz]),
-            mode: ScannerMode::Off,
+            selector: SwitchFade::new(sample_rate, ScannerMode::Off.gains()),
+            manual_sends: SwitchFade::new(sample_rate, [1.0, 0.0]),
         }
     }
 
     pub fn set_mode(&mut self, mode: ScannerMode) {
-        self.mode = mode;
+        self.selector.select(mode.gains());
+    }
+
+    pub(crate) fn select_manuals(&mut self, upper: bool, lower: bool) {
+        self.manual_sends
+            .select([f32::from(upper), f32::from(lower)]);
+    }
+
+    /// The lower manual and pedalboard already share T1. Move each
+    /// transformer between the direct bus and the shared scanner input.
+    pub(crate) fn process_manuals(&mut self, upper: f32, lower_pedal: f32) -> f32 {
+        let &[upper_send, lower_send] = self.manual_sends.advance();
+        let direct = (1.0 - upper_send) * upper + (1.0 - lower_send) * lower_pedal;
+        direct + self.process(upper_send * upper + lower_send * lower_pedal)
     }
 
     pub fn process(&mut self, input: f32) -> f32 {
-        if self.mode == ScannerMode::Off {
-            // The physical line keeps running with the console switched to
-            // bypass. Only the scanner angle is kept here: the ladder settles
-            // in about a millisecond, so restarting it on a switch costs less
-            // than solving it for a signal nothing listens to.
-            self.line.advance_scanner();
-            return input;
-        }
-        self.line
-            .process(input, self.mode.depth(), self.mode.chorus())
+        self.line.process(input, self.selector.advance())
     }
 
     pub fn reset(&mut self) {
+        self.selector.reset();
+        self.manual_sends.reset();
         self.line.reset();
     }
 }
@@ -105,8 +165,95 @@ mod tests {
         assert!(scanner.line.phase() > start);
     }
 
-    /// Chorus keeps the source resistor in circuit, so the first tap carries a
-    /// large direct component that vibrato does not have.
+    #[test]
+    fn manual_tablets_transfer_a_held_note_without_restarting_the_fade() {
+        let mut scanner = ScannerVibrato::new(48_000.0);
+        scanner.select_manuals(false, true);
+        assert_eq!(scanner.process_manuals(0.25, 0.5), 0.75);
+        for _ in 0..scanner.manual_sends.frames {
+            scanner.select_manuals(true, false);
+            assert!((scanner.process_manuals(0.25, 0.5) - 0.75).abs() < 1.0e-6);
+        }
+        assert_eq!(scanner.manual_sends.gains, [1.0, 0.0]);
+        scanner.reset();
+        scanner.select_manuals(false, false);
+        scanner.set_mode(ScannerMode::Vibrato3);
+        assert_eq!(scanner.process_manuals(0.25, 0.5), 0.75);
+    }
+
+    #[test]
+    fn no_previous_note_returns_after_bypass() {
+        for index in 1..=6 {
+            let mode = ScannerMode::from_index(index).unwrap();
+            let mut scanner = ScannerVibrato::new(48_000.0);
+            scanner.set_mode(mode);
+            for _ in 0..1000 {
+                scanner.process(0.25);
+            }
+            scanner.set_mode(ScannerMode::Off);
+            for _ in 0..4800 {
+                scanner.process(0.0);
+            }
+            scanner.set_mode(mode);
+            for _ in 0..512 {
+                assert_eq!(scanner.process(0.0), 0.0);
+            }
+        }
+    }
+
+    #[test]
+    fn rapid_changes_keep_the_gain_budget_and_settle_to_exact_bypass() {
+        for rate in [32_000.0, 44_100.0, 48_000.0, 96_000.0, 192_000.0] {
+            let mut scanner = ScannerVibrato::new(rate);
+            for frame in 0..8192 {
+                if frame % 17 == 0 {
+                    scanner
+                        .set_mode(ScannerMode::from_index(((frame / 17) * 3 % 7) as u8).unwrap());
+                }
+                let input = (core::f32::consts::TAU * 440.0 * frame as f32 / rate).sin();
+                let output = scanner.process(input);
+                assert!(
+                    output.abs() < 2.0,
+                    "{rate} Hz, sample {frame}, peak {output}"
+                );
+                let sum: f32 = scanner.selector.gains.iter().sum();
+                assert!((sum - 1.0).abs() < 1.0e-5);
+            }
+            scanner.set_mode(ScannerMode::Off);
+            for _ in 0..scanner.selector.frames {
+                scanner.set_mode(ScannerMode::Off);
+                scanner.process(0.5);
+            }
+            assert_eq!(scanner.process(0.25), 0.25);
+        }
+    }
+
+    #[test]
+    fn switching_ladders_at_different_phases_avoids_transient_gain_spikes() {
+        for from in [ScannerMode::Vibrato3, ScannerMode::Chorus3] {
+            for phase in 0..24 {
+                let mut scanner = ScannerVibrato::new(48_000.0);
+                scanner.set_mode(from);
+                let change = 4800 + phase * 290;
+                for frame in 0..change + 480 {
+                    if frame == change {
+                        scanner.set_mode(if from == ScannerMode::Vibrato3 {
+                            ScannerMode::Chorus3
+                        } else {
+                            ScannerMode::Vibrato3
+                        });
+                    }
+                    let input = (core::f32::consts::TAU * 440.0 * frame as f32 / 48_000.0).sin();
+                    let output = scanner.process(input);
+                    if frame >= change {
+                        assert!(output.abs() < 1.5, "{from:?} phase {phase}, peak {output}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// The unscanned voltage survives even when the pickup reaches the far end.
     #[test]
     fn chorus_and_vibrato_differ_beyond_a_gain() {
         let mut vibrato = ScannerVibrato::new(48_000.0);

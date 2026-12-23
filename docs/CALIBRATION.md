@@ -81,10 +81,10 @@ tables retain the underlying curves:
   about 42 dB under the tone.
 - `generator-leakage.csv` reports leakage against the number of keys held,
   measured at the frequencies of the compartment companions of the wheels
-  being keyed rather than as broadband noise. The model's leakage holds a
-  constant level against what is played; Hammond describes a console's as
-  rising with the number of notes, so this table is where that difference will
-  show against a reference capture.
+  being keyed. Leakage increases with the number of keys held. Check
+  the level after a panic against the same note after a normal release.
+- `key-click-response.csv` measures the attack at the factory bounce
+  setting of 0.45. Tests also run with bounce disabled.
 - `percussion-envelope.csv` records all four tablet combinations;
 - `percussion-recovery.csv` records the peak of a strike against the gap since
   the last release, which is how fast detached playing loses the effect;
@@ -575,23 +575,46 @@ fourth is the corner the components put at 7117.6 Hz, which is derived and not
 fitted: a constant-k section of 500 mH and 4 nF turns over at one over pi root
 LC.
 
-The corner's gain drifts 4.78 dB from the slowest rate to the fastest, and the
-drift has a direction - the faster the clock, the closer to the circuit. That
-is the bilinear transform bending frequency, and there is a standard remedy
-which the DAFx-2016 vibrato paper applies: warp the step so that one chosen
-frequency maps exactly. It was tried here and it works. Warped at the corner,
-the spread there falls from 4.78 dB to 0.001, and the worst spread anywhere in
-the four bands falls from 6.06 dB to 4.43.
+The old host-rate-only integration moved the corner by 4.78 dB and
+5 kHz by 6.06 dB. Prewarping just the corner moved the vibrato sideband
+by 8.7 dB. The current solver subdivides the interval into the nearest
+whole number of steps to 192 kHz, bounded to 1–6. It interpolates the
+input linearly, solves the ladder and reads one output per host frame.
+It adds no buffering. At 32, 44.1, 48, 96 and 192 kHz the maximum
+V1 spread over the four probe bands is 1.01 dB, rounded up. The
+regression limit is 1.2 dB. The rate sweep checks C3 and V3 separately.
 
-It was reverted. A warped step is a different step, so the ladder's delay
-scales with T'/T - twenty per cent at 32 kHz - and this ladder is a delay
-line. The vibrato's sideband level, which is the depth a player hears, moved
-8.7 dB across the rates with the warping in and stays inside 1 dB without it.
-The paper warps to match magnitude responses and is right to; this model uses
-the ladder for its delay, so it keeps the delay and lets the corner drift.
+The series return affects carrier strength. With the 1 kHz probe at
+48 kHz, lower first sidebands for V1–V3 are −8.40, −0.37 and +19.01 dBc.
+C1–C3 give −19.75, −15.72 and −14.29 dBc. These distinguish the two
+circuits and do not establish a match to a particular B-3.
 
-Both numbers are held by tests, so changing the discretisation has to come
-past a measurement rather than past an opinion.
+For an octave check, use a fresh scanner for each sine and position at
+48 kHz. Start the unit sine 100 ms before the measurement with phase
+zero at the start of the window. Project two seconds of output through
+a periodic Hann window onto the carrier and the tones 6.9 Hz either
+side of it. Divide each amplitude by half the window sum. Bypass
+returns a carrier at 0 dB. The table gives the lower sideband relative
+to the carrier in dBc. The upper sideband is within 0.02 dB of it.
+
+| Input Hz | V3 | C3 | C3 before the change (bcfbbd1) |
+|---:|---:|---:|---:|
+| 110 | −18.04 | −28.92 | −18.04 |
+| 220 | −12.52 | −23.91 | −12.51 |
+| 440 | −4.45 | −17.16 | −4.45 |
+| 880 | +12.91 | −12.33 | +12.97 |
+| 1760 | −6.42 | −24.83 | −6.09 |
+| 3520 | +11.11 | −20.63 | +8.47 |
+
+At 880 Hz the C3 carrier moved from −18.74 to −3.69 dB relative to
+the input. Both carrier and sideband strength contribute to the
+ratio. Compare them separately when console recordings are available.
+
+Run `cargo run --release -p rf-organ-lab --example realism_audit` to
+repeat the [baseline probes](REALISM_AUDIT.md). Check bypass silence,
+the V/C transient, identical same-key percussion after reset, and a null
+leakage difference. Ignore the amp alias and source-loading numbers for
+this change. They belong to separate calibration work.
 
 ## Transformer order protocol
 
@@ -737,7 +760,7 @@ cargo run --release -p rf-organ-lab -- sweep artifacts/sweep
 ```
 
 `sample-rate-invariance.csv` measures one quantity per subsystem — generator
-tuning, chord level, percussion T60, scanner sideband, horn rate and 63%
+tuning, chord level, percussion T60, V3 and C3 sidebands, horn rate and 63%
 transition, expression and tone gain, transformer third-order product and pedal
 key-off time — at 32, 44.1, 48, 96 and 192 kHz, and reports the worst deviation
 from the 48 kHz column against a per-quantity tolerance. A quantity that drifts

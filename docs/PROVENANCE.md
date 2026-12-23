@@ -23,10 +23,10 @@ survey should look, not where the truth is.
 |---|---:|
 | documented | 30 |
 | measured | 4 |
-| derived | 5 |
+| derived | 6 |
 | borrowed | 4 |
 | provisional | 90 |
-| **total** | **133** |
+| **total** | **134** |
 
 ## `tonewheel`
 
@@ -108,6 +108,7 @@ survey should look, not where the truth is.
 | `SOURCE_OHM` | 22000 | ohm | documented | exact | Rc, in circuit for chorus and shorted for vibrato. |
 | `CUTOFF_HZ` | 7117.6259 | Hz | derived | exact | One over pi root LC of a uniform section. |
 | `IMPEDANCE_OHM` | 11180.339887498949 | ohm | derived | exact | Root L over C of a uniform section; a change of variable. |
+| `SWITCH_SECONDS` | 0.0016099689437998484 | s | derived | exact | Software crossfade over two nominal ladder transit times (2 N L / Z). No mechanical switch timing is assumed. |
 | `ROTOR_HZ` | 6.9 | Hz | provisional | 6 to 7.2 (assumed) | Driven from the synchronous motor; DAFx-16 quotes about 6 Hz, and 6.9 is not traced to a document here. |
 
 ## `electronics`

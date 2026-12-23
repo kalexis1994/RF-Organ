@@ -61,7 +61,7 @@ const DEPTH_TERMINAL_NODES: [[usize; TERMINALS]; 3] = [
 ];
 
 /// Terminal reached by each of the sixteen plate stacks: out from t1 to t9 and
-/// back again, which is why one revolution produces two vibrato cycles.
+/// back again. A round trip is one modulation cycle.
 const STACK_TERMINAL: [usize; STACKS] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1];
 
 /// Scanner revolutions per second. The scanner is driven from the generator's
@@ -74,6 +74,9 @@ pub const ROTOR_HZ: f32 = 6.9;
 /// physical quantity; a test checks it against the component values, because
 /// the engine carries no square root of its own.
 pub(crate) const IMPEDANCE_OHM: f64 = 11_180.339_887_498_949;
+
+/// Two nominal ladder transits. A uniform section has delay L / Z.
+pub(crate) const SWITCH_SECONDS: f64 = 2.0 * SECTIONS as f64 * INDUCTANCE_H / IMPEDANCE_OHM;
 
 fn divider_gain(node: usize) -> f64 {
     match DIVIDERS.get(node - 1) {
@@ -92,6 +95,7 @@ fn divider_load(node: usize) -> f64 {
 /// Direct-current gain from the input to the ladder, which is where the
 /// source resistor's insertion loss comes from. The tap dividers load the
 /// ladder here; their own ratio is applied at the tap and is not part of this.
+#[cfg(test)]
 fn insertion_gain(driven: bool) -> f64 {
     if driven {
         return 1.0;
@@ -125,11 +129,6 @@ struct Ladder {
     states: usize,
     /// True when the source resistor is shorted and node 1 is the input.
     driven: bool,
-    /// Recovers the switch position's insertion loss. The AO-28 drives and
-    /// recovers the line with its own amplifier stage, which is not modelled
-    /// yet; without this, selecting chorus would drop the console by 11 dB.
-    /// Provisional, and derived from the circuit rather than fitted.
-    makeup: f32,
 }
 
 impl Ladder {
@@ -146,7 +145,6 @@ impl Ladder {
             input,
             states,
             driven,
-            makeup: (1.0 / insertion_gain(driven)) as f32,
         }
     }
 
@@ -259,29 +257,8 @@ fn assemble(driven: bool) -> ([[f64; STATES]; STATES], [f64; STATES]) {
     (derivative, source)
 }
 
-/// The step the trapezoidal rule is given, which is the one the clock ticks
-/// at, and an account of why it is not warped.
-///
-/// Integrating a continuous circuit by the trapezoidal rule is the bilinear
-/// transform, and the bilinear transform bends frequency: what the components
-/// put at a corner arrives a little lower, and by more the slower the clock.
-/// The remedy is standard, and the DAFx-2016 vibrato paper uses it - replace
-/// the step T by `T' = 2 tan(W T / 2) / W`, which maps one chosen frequency
-/// exactly - so it was tried here, warped at the ladder's own corner.
-///
-/// It does what it promises. The corner stops moving with the clock: across
-/// the five supported rates its gain went from a spread of 4.78 dB to one of
-/// 0.001 dB, and the worst spread anywhere in the band fell from 6.06 dB to
-/// 4.43 dB.
-///
-/// It was reverted anyway, because of what it costs. A warped step is a
-/// different step, so the ladder's delay is scaled by T'/T - twenty per cent
-/// at 32 kHz - and this ladder's whole purpose is its delay. The vibrato's
-/// sideband level, which is the depth a player hears, moved 8.7 dB across
-/// those same rates with the warping in and stays inside 1 dB without it. The
-/// paper warps to match magnitude responses and is right to; RF-Organ uses
-/// the ladder as a delay, so it keeps the delay and lets the corner's
-/// magnitude drift. `docs/CALIBRATION.md` has the measurement.
+/// Keep physical time in the trapezoidal solve. Subdividing the host
+/// interval limits frequency warping without stretching the line delay.
 fn step_seconds_for(sample_rate: f64) -> f64 {
     1.0 / sample_rate
 }
@@ -450,13 +427,91 @@ fn gauss_jordan(
     }
 }
 
-/// The complete vibrato/chorus: the ladder in both switch positions, the
-/// rotating scanner and the depth selector.
-pub struct VibratoLine {
-    vibrato: Ladder,
-    chorus: Ladder,
+/// A single switch topology. Vibrato has one fewer state than chorus.
+/// Keep the histories separate even when the panel switches mid-note.
+struct ScannerPath {
+    ladder: Ladder,
     state: [f32; STATES],
     previous_input: f32,
+    active: bool,
+}
+
+impl ScannerPath {
+    fn new(rate: f64, driven: bool) -> Self {
+        Self {
+            ladder: Ladder::build(rate, driven),
+            state: [0.0; STATES],
+            previous_input: 0.0,
+            active: false,
+        }
+    }
+
+    fn clear(&mut self) {
+        if self.active {
+            self.state.fill(0.0);
+            self.previous_input = 0.0;
+            self.active = false;
+        }
+    }
+
+    /// Piecewise-linear drive between adjacent host samples. Each implicit
+    /// trapezoidal step receives the sum of its own two endpoints.
+    fn drive(&mut self, input: f32, steps: usize) {
+        let start = self.previous_input;
+        let delta = (input - start) / steps as f32;
+        let mut previous = start;
+        for index in 1..steps {
+            let next = start + index as f32 * delta;
+            self.ladder.step(&mut self.state, previous + next);
+            previous = next;
+        }
+        self.ladder.step(&mut self.state, previous + input);
+        self.previous_input = input;
+        self.active = true;
+    }
+
+    fn terminal(&self, node: usize) -> f32 {
+        self.ladder
+            .node_voltage(&self.state, self.previous_input, node)
+            * divider_gain(node) as f32
+    }
+
+    fn output(&mut self, input: f32, steps: usize, pickup: Pickup, depths: [f32; 3]) -> f32 {
+        if depths == [0.0; 3] {
+            self.clear();
+            return 0.0;
+        }
+        self.drive(input, steps);
+        // B-3/C-3 service manual section 5-23. The scanned voltages are relative
+        // to the ladder return. The unscanned drop across Rc lifts that
+        // return. In vibrato node 1 is forced to input and the drop is zero.
+        let line_voltage = self.ladder.node_voltage(&self.state, input, 1);
+        let series_drop = input - line_voltage;
+        let mut sum = 0.0;
+        for (gain, nodes) in depths.into_iter().zip(DEPTH_TERMINAL_NODES) {
+            if gain != 0.0 {
+                let near = self.terminal(nodes[pickup.first]);
+                let far = self.terminal(nodes[pickup.second]);
+                let scanned = near + pickup.blend * (far - near);
+                sum += gain * (series_drop + scanned);
+            }
+        }
+        sum
+    }
+}
+
+/// Both switch positions read the same physical scanner angle.
+#[derive(Clone, Copy)]
+struct Pickup {
+    first: usize,
+    second: usize,
+    blend: f32,
+}
+
+pub struct VibratoLine {
+    vibrato: ScannerPath,
+    chorus: ScannerPath,
+    steps: usize,
     phase: f32,
     phase_step: f32,
 }
@@ -467,68 +522,47 @@ impl VibratoLine {
         Self::with_rotor(sample_rate, ROTOR_HZ)
     }
 
-    /// A line scanned at this many revolutions a second.
     pub fn with_rotor(sample_rate: f32, rotor_hz: f32) -> Self {
-        let rate = f64::from(sample_rate);
+        // Nearest integral subdivision to the highest supported host rate.
+        // Only the linear circuit runs at this rate. One rotor advance and
+        // one tap read per host frame keep the mechanical timing unchanged.
+        let steps = ((crate::SAMPLE_RATE_MAX / sample_rate + 0.5) as usize).clamp(
+            1,
+            (crate::SAMPLE_RATE_MAX / crate::SAMPLE_RATE_MIN) as usize,
+        );
+        let rate = f64::from(sample_rate) * steps as f64;
         Self {
-            vibrato: Ladder::build(rate, true),
-            chorus: Ladder::build(rate, false),
-            state: [0.0; STATES],
-            previous_input: 0.0,
+            vibrato: ScannerPath::new(rate, true),
+            chorus: ScannerPath::new(rate, false),
+            steps,
             phase: 0.0,
             phase_step: rotor_hz / sample_rate,
         }
     }
 
-    /// Advances the ladder by one sample and returns the scanner output for
-    /// the given depth, where `depth` selects the tap set as V1/C1, V2/C2 or
-    /// V3/C3 and `chorus` opens the source resistor.
-    pub fn process(&mut self, input: f32, depth: usize, chorus: bool) -> f32 {
-        let excitation = input + self.previous_input;
-        if chorus {
-            self.chorus.step(&mut self.state, excitation);
-        } else {
-            self.vibrato.step(&mut self.state, excitation);
-        }
-        self.previous_input = input;
-
-        self.advance();
-        let position = self.phase * STACKS as f32;
-        let stack = position as usize % STACKS;
-        let blend = position - (position as u32) as f32;
-        let ladder = if chorus { &self.chorus } else { &self.vibrato };
-        let nodes = &DEPTH_TERMINAL_NODES[depth.min(DEPTH_TERMINAL_NODES.len() - 1)];
-        let first = nodes[STACK_TERMINAL[stack]];
-        let second = nodes[STACK_TERMINAL[(stack + 1) % STACKS]];
-        let near = self.terminal(ladder, input, first);
-        let far = self.terminal(ladder, input, second);
-        (near + blend * (far - near)) * ladder.makeup
-    }
-
-    /// Keeps the scanner turning while the console is switched to bypass, so
-    /// that selecting a vibrato lands at the angle the rotor would really be
-    /// at.
-    pub fn advance_scanner(&mut self) {
-        self.advance();
-    }
-
-    fn advance(&mut self) {
+    pub fn process(&mut self, input: f32, gains: &[f32; 7]) -> f32 {
         self.phase += self.phase_step;
         if self.phase >= 1.0 {
             self.phase -= 1.0;
         }
-    }
-
-    fn terminal(&self, ladder: &Ladder, input: f32, node: usize) -> f32 {
-        ladder.node_voltage(&self.state, input, node) * divider_gain(node) as f32
+        let position = self.phase * STACKS as f32;
+        let stack = position as usize % STACKS;
+        let pickup = Pickup {
+            first: STACK_TERMINAL[stack],
+            second: STACK_TERMINAL[(stack + 1) % STACKS],
+            blend: position - (position as u32) as f32,
+        };
+        let [dry, v1, v2, v3, c1, c2, c3] = *gains;
+        dry * input
+            + self.vibrato.output(input, self.steps, pickup, [v1, v2, v3])
+            + self.chorus.output(input, self.steps, pickup, [c1, c2, c3])
     }
 
     pub fn reset(&mut self) {
-        self.state = [0.0; STATES];
-        self.previous_input = 0.0;
+        self.vibrato.clear();
+        self.chorus.clear();
     }
 
-    /// Scanner angle in revolutions, for tests.
     #[cfg(test)]
     pub const fn phase(&self) -> f32 {
         self.phase
@@ -544,11 +578,10 @@ mod tests {
 
     fn impulse_response(chorus: bool, depth: usize, frames: usize) -> Vec<f32> {
         let mut line = VibratoLine::new(48_000.0);
+        let mut gains = [0.0; 7];
+        gains[1 + depth + if chorus { 3 } else { 0 }] = 1.0;
         (0..frames)
-            .map(|frame| {
-                let input = if frame == 0 { 1.0 } else { 0.0 };
-                line.process(input, depth, chorus)
-            })
+            .map(|frame| line.process(if frame == 0 { 1.0 } else { 0.0 }, &gains))
             .collect()
     }
 
@@ -578,8 +611,12 @@ mod tests {
             let input = if frame == 0 { 1.0 } else { 0.0 };
             // Hold the scanner on the last terminal by reading the node
             // directly: the far tap of V3 is the end of the ladder.
-            line.process(input, 2, false);
-            let value = line.vibrato.node_voltage(&line.state, 0.0, NODES).abs();
+            line.process(input, &[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
+            let value = line
+                .vibrato
+                .ladder
+                .node_voltage(&line.vibrato.state, 0.0, NODES)
+                .abs();
             energy_time += value * value * frame as f32 / 48_000.0;
             energy += value * value;
         }
@@ -603,7 +640,6 @@ mod tests {
         assert!(counts[1..TERMINALS - 1].iter().all(|count| *count == 2));
     }
 
-    /// Only the chorus position loses level, and only because of Rc.
     /// The step solves the same equation the dense transition describes, so a
     /// second of impulse response has to come out the same however it is
     /// worked out. This is the check that the exact solve replaced an
@@ -675,13 +711,34 @@ mod tests {
     }
 
     #[test]
-    fn the_source_resistor_is_the_only_insertion_loss() {
+    fn the_source_resistor_divides_the_input_voltage() {
         assert_eq!(insertion_gain(true), 1.0);
         let chorus = insertion_gain(false);
         assert!(
             (0.25..0.35).contains(&chorus),
             "chorus insertion gain is {chorus}"
         );
+    }
+
+    #[test]
+    fn the_series_drop_is_returned_once_outside_the_scanned_divider() {
+        // Stop the rotor over tap 1. With a constant source, the ladder
+        // voltage follows from its DC load and the remaining drop is dry.
+        for (mode, driven) in [(1, true), (4, false)] {
+            let mut line = VibratoLine::with_rotor(48_000.0, 0.0);
+            let mut gains = [0.0; 7];
+            gains[mode] = 1.0;
+            let mut output = 0.0;
+            for _ in 0..4800 {
+                output = line.process(1.0, &gains);
+            }
+            let line_fraction = insertion_gain(driven);
+            let expected = (1.0 - line_fraction) + line_fraction * divider_gain(1);
+            assert!(
+                (f64::from(output) - expected).abs() < 1.0e-4,
+                "{mode}: {output} vs {expected}"
+            );
+        }
     }
 
     #[test]

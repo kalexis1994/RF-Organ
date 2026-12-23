@@ -6,6 +6,7 @@
 //! The implementation is intentionally allocation-free. The current constants
 //! establish a physically informed baseline and remain subject to measurement.
 
+mod contact;
 mod electronics;
 mod leslie_amp;
 mod manual;
@@ -95,9 +96,6 @@ pub struct OrganEngine {
     output_level: f32,
     expression: f32,
     leakage: f32,
-    held_notes: u8,
-    upper_scanner: bool,
-    lower_scanner: bool,
     leakage_ceiling: f32,
 }
 
@@ -136,9 +134,6 @@ impl OrganEngine {
             output_level: 0.72,
             expression: 1.0,
             leakage: 0.025,
-            held_notes: 0,
-            upper_scanner: true,
-            lower_scanner: false,
             leakage_ceiling: model[Knob::LeakageCeiling],
         })
     }
@@ -154,21 +149,11 @@ impl OrganEngine {
         if part == OrganPart::Pedal {
             return self.pedals.note_on(note, velocity);
         }
-        let Some(was_active) = self.upper.is_active(note) else {
-            return false;
-        };
+        let first_key = !self.upper.has_held_keys();
         if !self.upper.note_on(note, velocity) {
             return false;
         }
-        if !was_active {
-            // Single trigger: the supply has to have recovered, which it only
-            // does with every key up. What fires the envelope is not this
-            // event though - it is the contact this key is about to touch.
-            if self.held_notes == 0 {
-                self.percussion_armed = true;
-            }
-            self.held_notes = self.held_notes.saturating_add(1);
-        }
+        self.percussion_armed |= first_key;
         true
     }
 
@@ -183,30 +168,24 @@ impl OrganEngine {
         if part == OrganPart::Pedal {
             return self.pedals.note_off(note, velocity);
         }
-        let Some(was_active) = self.upper.is_active(note) else {
-            return false;
-        };
-        if !self.upper.note_off(note, velocity) {
-            return false;
+        let accepted = self.upper.note_off(note, velocity);
+        if !self.upper.has_held_keys() {
+            self.percussion_armed = false;
         }
-        if was_active {
-            self.held_notes = self.held_notes.saturating_sub(1);
-        }
-        true
+        accepted
     }
 
     pub fn all_notes_off(&mut self) {
-        self.upper.reset();
-        self.lower.reset();
-        self.pedals.reset();
-        self.held_notes = 0;
+        self.all_notes_off_part(OrganPart::Upper);
+        self.all_notes_off_part(OrganPart::Lower);
+        self.all_notes_off_part(OrganPart::Pedal);
     }
 
     pub fn all_notes_off_part(&mut self, part: OrganPart) {
         match part {
             OrganPart::Upper => {
                 self.upper.reset();
-                self.held_notes = 0;
+                self.percussion_armed = false;
             }
             OrganPart::Lower => self.lower.reset(),
             OrganPart::Pedal => self.pedals.reset(),
@@ -444,8 +423,7 @@ impl OrganEngine {
     }
 
     pub fn set_scanner_manuals(&mut self, upper: bool, lower: bool) {
-        self.upper_scanner = upper;
-        self.lower_scanner = lower;
+        self.scanner.select_manuals(upper, lower);
     }
 
     pub fn set_percussion_enabled(&mut self, enabled: bool) {
@@ -571,7 +549,7 @@ impl OrganEngine {
             } else {
                 0.0
             },
-            self.held_notes > 0,
+            self.upper.has_held_keys(),
         );
         let console = self.route_ao28_inputs(upper, lower, pedals, percussion);
         let console = self.electronics.process(console, self.expression);
@@ -596,19 +574,13 @@ impl OrganEngine {
     fn route_ao28_inputs(&mut self, upper: f32, lower: f32, pedals: f32, percussion: f32) -> f32 {
         let upper = self.upper_transformer.process(upper);
         let lower_pedal = self.lower_pedal_transformer.process(lower + pedals);
-        let scanner_input = if self.upper_scanner { upper } else { 0.0 }
-            + if self.lower_scanner { lower_pedal } else { 0.0 };
-        let direct = if self.upper_scanner { 0.0 } else { upper }
-            + if self.lower_scanner { 0.0 } else { lower_pedal };
-        direct + self.scanner.process(scanner_input) + percussion
+        self.scanner.process_manuals(upper, lower_pedal) + percussion
     }
 
     /// Clears keyed and downstream state without rephasing the continuously
     /// rotating generator.
     pub fn reset(&mut self) {
-        self.upper.reset();
-        self.lower.reset();
-        self.pedals.reset();
+        self.all_notes_off();
         self.upper_transformer.reset();
         self.lower_pedal_transformer.reset();
         self.electronics.reset(1.0);
@@ -617,7 +589,6 @@ impl OrganEngine {
         self.percussion.reset();
         self.rotary.reset();
         self.expression = 1.0;
-        self.held_notes = 0;
     }
 }
 
@@ -634,6 +605,52 @@ mod tests {
     extern crate std;
 
     use super::*;
+
+    #[test]
+    fn key_click_shapes_bouncing_attacks_and_releases_without_changing_sustain() {
+        for (part, note) in [
+            (OrganPart::Upper, 60),
+            (OrganPart::Lower, 60),
+            (OrganPart::Pedal, 24),
+        ] {
+            for rate in [32_000.0, 48_000.0, 192_000.0] {
+                for velocity in [0.1, 0.8, 1.0] {
+                    let mut soft = OrganEngine::new(rate).unwrap();
+                    let mut hard = OrganEngine::new(rate).unwrap();
+                    assert!(soft.set_key_click(0.0));
+                    assert!(hard.set_key_click(1.0));
+                    for organ in [&mut soft, &mut hard] {
+                        assert!(organ.set_contact_bounce(0.45));
+                        assert!(organ.set_transformer(0.0, 0.0));
+                        assert!(organ.set_console(0.0, 0.0, 0.0));
+                        assert!(organ.note_on_part(part, note, velocity));
+                    }
+                    let mut peak_delta = 0.0_f32;
+                    for _ in 0..(rate * 0.025) as usize {
+                        peak_delta =
+                            peak_delta.max((soft.next_sample()[0] - hard.next_sample()[0]).abs());
+                    }
+                    assert!(peak_delta > 1.0e-4, "{part:?} {rate} {velocity}");
+                    for _ in 0..(rate * 0.2) as usize {
+                        soft.next_sample();
+                        hard.next_sample();
+                    }
+                    for _ in 0..512 {
+                        assert!((soft.next_sample()[0] - hard.next_sample()[0]).abs() < 1.0e-5);
+                    }
+                    for organ in [&mut soft, &mut hard] {
+                        assert!(organ.note_off_part(part, note, velocity));
+                    }
+                    let mut release_delta = 0.0_f32;
+                    for _ in 0..(rate * 0.025) as usize {
+                        release_delta = release_delta
+                            .max((soft.next_sample()[0] - hard.next_sample()[0]).abs());
+                    }
+                    assert!(release_delta > 1.0e-4, "{part:?} {rate} {velocity}");
+                }
+            }
+        }
+    }
 
     /// Hammond: "The Percussion 'decay' begins at the #1 contact and is
     /// released at a specified contact. If you press a key very slowly, you
