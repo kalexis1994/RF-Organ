@@ -1,5 +1,9 @@
 # Rotary Space
 
+This study documents the development bank. The 0.53.3 factory bank
+keeps Studio Center, Twin Sides and both Velvet Ensemble programs.
+The other comparisons remain available through the lab.
+
 Stage 6 compares five reproducible microphone setups. The reference uses
 the default RF-Organ cabinet. All five programs start on Upper B with 888,
 C3 on the upper manual, Chorale, drive 0.50 and wet mix 0.82. The first

@@ -69,6 +69,7 @@ fn render(scene: &RotaryScene, passage: &Passage) -> Result<Vec<f32>, Box<dyn Er
         scene.id,
         &passage.score,
         &[(SCANNER_MODE, f64::from(passage.scanner as u8))],
+        |processor| scene.load_into(processor),
     )
 }
 
@@ -292,12 +293,19 @@ mod tests {
                 let mut tracks = Vec::new();
                 for scene in rotary_scenes() {
                     let samples = render(&scene, passage).unwrap();
-                    assert!(
-                        samples == play_program(scene.id, &passage.score).unwrap(),
-                        "unexpected variation in {}",
-                        scene.id
-                    );
+                    if matches!(scene.id, "studio-center" | "twin-sides") {
+                        assert!(samples == play_program(scene.id, &passage.score).unwrap());
+                    }
                     tracks.push(samples);
+                }
+                for scene in rf_organ_plugin::character_scenes()
+                    .into_iter()
+                    .filter(|scene| scene.id.ends_with("-velvet-ensemble"))
+                {
+                    assert!(
+                        render(&scene, passage).unwrap()
+                            == play_program(scene.id, &passage.score).unwrap()
+                    );
                 }
                 let takes = match_group(tracks).unwrap();
                 let images: Vec<_> = takes

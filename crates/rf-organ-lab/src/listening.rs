@@ -23,16 +23,17 @@ pub fn encode_clip(samples: &[f32]) -> String {
 }
 
 pub fn render(id: &str, take: &Performance) -> Result<Vec<f32>, Box<dyn Error>> {
-    render_with(id, take, &[])
+    render_with(id, take, &[], |processor| processor.load_preset(id))
 }
 
 pub fn render_with(
     id: &str,
     take: &Performance,
     overrides: &[(u32, f64)],
+    load: impl FnOnce(&mut RfOrganProcessor) -> bool,
 ) -> Result<Vec<f32>, Box<dyn Error>> {
     let mut processor = RfOrganProcessor::default();
-    if !processor.load_preset(id)
+    if !load(&mut processor)
         || overrides
             .iter()
             .any(|&(index, value)| !processor.set_parameter(index, value))

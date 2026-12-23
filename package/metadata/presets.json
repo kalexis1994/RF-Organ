@@ -32,14 +32,9 @@
       "order": 5
     },
     {
-      "id": "character-central",
-      "name": "Character Central",
+      "id": "rotary-character",
+      "name": "Rotary Character",
       "order": 6
-    },
-    {
-      "id": "character-twin",
-      "name": "Character Twin",
-      "order": 7
     }
   ],
   "presets": [
@@ -411,27 +406,12 @@
       "description": "Reference cabinet with the horn in stereo and the drum microphones together."
     },
     {
-      "id": "open-drum",
-      "name": "Open Drum",
-      "bank": "rotary-space",
-      "editable": false,
-      "category": "Organ",
-      "order": 1,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "chorus",
-        "stereo"
-      ],
-      "description": "Side horn pickup and a front drum pair spaced 32 cm apart."
-    },
-    {
       "id": "twin-sides",
       "name": "Twin Sides",
       "bank": "rotary-space",
       "editable": false,
       "category": "Organ",
-      "order": 2,
+      "order": 1,
       "tags": [
         "tonewheel",
         "rotary",
@@ -441,182 +421,12 @@
       "description": "Opposing microphones at the sides of both rotors for a wider sweep."
     },
     {
-      "id": "room-arc",
-      "name": "Room Arc",
-      "bank": "rotary-space",
-      "editable": false,
-      "category": "Organ",
-      "order": 3,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "chorus",
-        "stereo"
-      ],
-      "description": "Two front pairs with stronger early reflections and a softer stereo sweep."
-    },
-    {
-      "id": "twin-room",
-      "name": "Twin Room",
-      "bank": "rotary-space",
-      "editable": false,
-      "category": "Organ",
-      "order": 4,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "chorus",
-        "stereo"
-      ],
-      "description": "Side microphones on both rotors with the stronger early reflections of Room Arc."
-    },
-    {
-      "id": "central-organic",
-      "name": "Central Organic",
-      "bank": "character-central",
-      "editable": false,
-      "category": "Organ",
-      "order": 0,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "A moving first reflection from each rotor at the opposite wall."
-    },
-    {
-      "id": "central-bloom",
-      "name": "Central Bloom",
-      "bank": "character-central",
-      "editable": false,
-      "category": "Organ",
-      "order": 1,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "A stronger vibrato pickup in the scanner chorus return."
-    },
-    {
-      "id": "central-velvet",
-      "name": "Central Velvet",
-      "bank": "character-central",
-      "editable": false,
-      "category": "Organ",
-      "order": 2,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "More cabinet drive for a grainier attack at full expression."
-    },
-    {
-      "id": "central-ensemble",
-      "name": "Central Ensemble",
-      "bank": "character-central",
-      "editable": false,
-      "category": "Organ",
-      "order": 3,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "Three pitch-modulated voices feeding the rotary amplifier."
-    },
-    {
-      "id": "central-fusion",
-      "name": "Central Fusion",
-      "bank": "character-central",
-      "editable": false,
-      "category": "Organ",
-      "order": 4,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "Moving reflections, scanner bloom, cabinet drive and a lighter ensemble."
-    },
-    {
-      "id": "twin-organic",
-      "name": "Twin Organic",
-      "bank": "character-twin",
-      "editable": false,
-      "category": "Organ",
-      "order": 0,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "A moving first reflection from each rotor at the opposite wall."
-    },
-    {
-      "id": "twin-bloom",
-      "name": "Twin Bloom",
-      "bank": "character-twin",
-      "editable": false,
-      "category": "Organ",
-      "order": 1,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "A stronger vibrato pickup in the scanner chorus return."
-    },
-    {
-      "id": "twin-velvet",
-      "name": "Twin Velvet",
-      "bank": "character-twin",
-      "editable": false,
-      "category": "Organ",
-      "order": 2,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "More cabinet drive for a grainier attack at full expression."
-    },
-    {
-      "id": "twin-ensemble",
-      "name": "Twin Ensemble",
-      "bank": "character-twin",
-      "editable": false,
-      "category": "Organ",
-      "order": 3,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "Three pitch-modulated voices feeding the rotary amplifier."
-    },
-    {
-      "id": "twin-fusion",
-      "name": "Twin Fusion",
-      "bank": "character-twin",
-      "editable": false,
-      "category": "Organ",
-      "order": 4,
-      "tags": [
-        "tonewheel",
-        "rotary",
-        "character"
-      ],
-      "description": "Moving reflections, scanner bloom, cabinet drive and a lighter ensemble."
-    },
-    {
       "id": "central-velvet-ensemble",
       "name": "Central Velvet Ensemble",
-      "bank": "character-central",
+      "bank": "rotary-character",
       "editable": false,
       "category": "Organ",
-      "order": 5,
+      "order": 0,
       "tags": [
         "tonewheel",
         "rotary",
@@ -627,10 +437,10 @@
     {
       "id": "twin-velvet-ensemble",
       "name": "Twin Velvet Ensemble",
-      "bank": "character-twin",
+      "bank": "rotary-character",
       "editable": false,
       "category": "Organ",
-      "order": 5,
+      "order": 1,
       "tags": [
         "tonewheel",
         "rotary",

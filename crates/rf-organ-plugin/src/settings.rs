@@ -814,8 +814,8 @@ impl Group {
 /// Player Sessions adds four performance registrations. Rotary Space
 /// uses one registration throughout so only microphone and reflection
 /// settings change when the player switches between scenes.
-pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 42] {
-    let [center, front, sides, room, twin_room] = crate::rotary_scenes();
+pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 29] {
+    let [center, _, sides, _, _] = crate::rotary_scenes();
     let straight = Settings::default();
     let third_percussion = |volume| Settings {
         percussion_enabled: true,
@@ -824,20 +824,9 @@ pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 42] {
         percussion_decay: PercussionDecay::Fast,
         ..straight
     };
-    let [
-        central_organic,
-        central_bloom,
-        central_velvet,
-        central_ensemble,
-        central_fusion,
-        central_velvet_ensemble,
-        twin_organic,
-        twin_bloom,
-        twin_velvet,
-        twin_ensemble,
-        twin_fusion,
-        twin_velvet_ensemble,
-    ] = crate::character_scenes().map(crate::RotaryScene::program);
+    let [_, _, _, _, _, central, _, _, _, _, _, twin] = crate::character_scenes();
+    debug_assert_eq!(central.id, "central-velvet-ensemble");
+    debug_assert_eq!(twin.id, "twin-velvet-ensemble");
     [
         // Console.
         (
@@ -1154,24 +1143,10 @@ pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 42] {
         ),
         // Rotary Space.
         center.program(),
-        front.program(),
         sides.program(),
-        room.program(),
-        twin_room.program(),
-        // Character Central and Character Twin.
-        central_organic,
-        central_bloom,
-        central_velvet,
-        central_ensemble,
-        central_fusion,
-        twin_organic,
-        twin_bloom,
-        twin_velvet,
-        twin_ensemble,
-        twin_fusion,
-        // Append the pair so saved program indices from dev.7 remain stable.
-        central_velvet_ensemble,
-        twin_velvet_ensemble,
+        // Rotary Character.
+        central.program(),
+        twin.program(),
     ]
 }
 

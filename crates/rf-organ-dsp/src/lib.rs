@@ -828,17 +828,15 @@ mod tests {
 
     #[test]
     fn upper_t2_and_lower_t1_have_independent_magnetic_states() {
-        let mut combined = OrganEngine::new(48_000.0).expect("valid engine");
-        let mut upper = OrganEngine::new(48_000.0).expect("valid engine");
-        let mut lower = OrganEngine::new(48_000.0).expect("valid engine");
-        for engine in [&mut combined, &mut upper, &mut lower] {
+        // Render fresh paths sequentially so one test thread holds only one engine.
+        fn route(upper: f32, lower: f32) -> f32 {
+            let mut engine = OrganEngine::new(48_000.0).expect("valid engine");
             assert!(engine.set_transformer(0.9, 0.8));
             engine.set_scanner_manuals(false, false);
+            engine.route_ao28_inputs(upper, lower, 0.0, 0.0)
         }
-
-        let both = combined.route_ao28_inputs(0.4, 0.4, 0.0, 0.0);
-        let separate = upper.route_ao28_inputs(0.4, 0.0, 0.0, 0.0)
-            + lower.route_ao28_inputs(0.0, 0.4, 0.0, 0.0);
+        let both = route(0.4, 0.4);
+        let separate = route(0.4, 0.0) + route(0.0, 0.4);
         assert_eq!(both, separate);
     }
 

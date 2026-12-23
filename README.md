@@ -10,7 +10,7 @@ RF-Organ is included in the RackForge Standard bundle. To install it separately,
 
 ## Start playing
 
-Open **RF-Organ** in PLAY and pick one of its 42 factory programs.
+Open **RF-Organ** in PLAY and pick one of its 29 factory programs.
 
 - **Straight 888** gives you the sound of the first three drawbars with a direct signal.
 - **Chorale 888** adds C3 scanner chorus and slow rotary movement.
@@ -31,25 +31,18 @@ The fifth bank adds four performance profiles. Switch between each pair with the
 
 The [listening protocol](docs/PLAYER_SESSIONS.md) covers the blind comparisons, raw renders and MIDI performance import.
 
-### Rotary Space
+### Rotary Space and Rotary Character
 
-The sixth bank keeps the same 888 registration, C3 chorus and slow cabinet
-across five microphone setups. Try **Studio Center** for the original drum
-pickup, **Open Drum** for a spaced front pair, **Twin Sides** for opposing
-microphones or **Room Arc** for stronger reflections. **Twin Room** combines
-the opposing pairs with Room Arc's reflections. Hold the same chord
-and tap the speed pedal to hear the horn and drum change speeds.
+**Studio Center** and **Twin Sides** share the same 888 registration, C3
+chorus and slow cabinet. Compare the centered drum pickup with the wider
+opposing pair. Hold a chord and tap the speed pedal to hear the horn and
+drum accelerate independently.
 
-The [Rotary Space comparison](docs/ROTARY_SPACE.md) includes a blind
-listening page with a mono switch and three synchronized passages.
-
-### Rotary Character
-
-**Character Central** and **Character Twin** each offer Organic, Bloom,
-Velvet, Ensemble, Fusion and Velvet Ensemble. The last program sends
-the three Ensemble voices through the Velvet amplifier setting. Compare them
-with the original Studio Center and Twin Sides programs using the
-[synchronized listening room](docs/ROTARY_CHARACTER.md).
+**Central Velvet Ensemble** and **Twin Velvet Ensemble** keep those two
+perspectives and send three pitch-modulated voices through a warmer,
+more driven amplifier. The [space study](docs/ROTARY_SPACE.md) and
+[character study](docs/ROTARY_CHARACTER.md) retain the other listening
+variants for comparison in the lab.
 
 ## Connect a controller
 

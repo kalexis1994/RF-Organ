@@ -7,3 +7,8 @@
 
 [target.wasm32-unknown-unknown]
 rustflags = ["-C", "target-feature=+simd128"]
+
+# Debug tests in the listening lab compare several complete engines at once.
+# This sets Cargo's default worker stack, independent of the audio host.
+[env]
+RUST_MIN_STACK = "8388608"

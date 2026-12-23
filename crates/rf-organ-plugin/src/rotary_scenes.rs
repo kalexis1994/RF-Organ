@@ -11,6 +11,11 @@ pub struct RotaryScene {
 }
 
 impl RotaryScene {
+    /// Audition a laboratory scene through the same path as a factory preset.
+    pub fn load_into(&self, processor: &mut crate::RfOrganProcessor) -> bool {
+        processor.apply_settings(self.settings)
+    }
+
     pub(crate) fn program(self) -> (&'static str, &'static str, &'static str, Settings) {
         (self.id, self.name, self.description, self.settings)
     }

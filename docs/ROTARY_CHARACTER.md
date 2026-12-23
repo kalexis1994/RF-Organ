@@ -1,5 +1,9 @@
 # Rotary Character
 
+This study documents the development bank. The 0.53.3 factory bank
+keeps Studio Center, Twin Sides and both Velvet Ensemble programs.
+The other comparisons remain available through the lab.
+
 Stage 7 compares six provisional voicings against two unchanged references.
 The first 40 programs retain their IDs, order and settings. Character Central
 starts from Studio Center. Character Twin starts from Twin Sides. Both use
