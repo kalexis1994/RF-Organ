@@ -3,6 +3,7 @@
 
 mod pedal;
 mod player_sessions;
+mod rotary_scenes;
 mod settings;
 
 use pedal::{HOLD_TO_BRAKE_S, SpeedPedal, Switch};
@@ -15,8 +16,9 @@ use rf_organ_dsp::{
     LEVEL_SILENT_DB, MIC_DISTANCE_DEFAULT_M, MIC_DISTANCE_RANGE_M, MIC_SPACING_DEFAULT_M,
     MIC_SPACING_MAX_M, OrganEngine, OrganPart, Registration, RotaryMode,
 };
+pub use rotary_scenes::{RotaryScene, rotary_scenes};
 use settings::{LOWER_REGISTRATION, REGISTRATION, ROTARY_MODE};
-pub use settings::{PARAMETER_COUNT, Settings, presets};
+pub use settings::{PARAMETER_COUNT, SCANNER_MODE, Settings, presets};
 
 pub const MAX_FRAMES: u32 = 4096;
 pub const MAX_EVENTS: usize = 256;

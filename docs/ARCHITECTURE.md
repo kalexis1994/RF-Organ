@@ -233,7 +233,7 @@ fetched, because a webview inside a host need not have a network and a panel
 whose lettering depends on whether it does is not a panel. Both are under the
 SIL Open Font License and both licences ship beside them.
 
-The plugin comes with twenty-five programs in five banks, listed in the order
+The plugin comes with twenty-nine programs in six banks, listed in the order
 a player would reach for them. Console holds five setups that show what the
 instrument does: a straight registration, the chorus and slow cabinet, the
 percussion switch, the adjust keys and the pedals. Jazz & Blues and Gospel &
@@ -252,6 +252,9 @@ front of the cabinet and keeps it; every other one takes the studio
 placement. Player Sessions appends four performance profiles with their own
 post-cabinet trims. The [listening lab](PLAYER_SESSIONS.md) renders the
 production processor through its MIDI and program-loading interfaces.
+The [Rotary Space bank](ROTARY_SPACE.md) holds the console and motor
+settings fixed while varying the cabinet pickup. Both listening tests
+share the MIDI renderer, level matching and stereo PCM encoder.
 
 The play surface is four tabs behind one strip that never leaves: output,
 expression and the rotary switch, which are what a player reaches for without

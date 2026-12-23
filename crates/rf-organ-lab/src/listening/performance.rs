@@ -20,7 +20,7 @@ pub enum Style {
 }
 
 impl Performance {
-    fn chord(&mut self, at: u32, length: u32, notes: &[u8], spread: u32, velocity: u8) {
+    pub fn chord(&mut self, at: u32, length: u32, notes: &[u8], spread: u32, velocity: u8) {
         for (index, &note) in notes.iter().enumerate() {
             let onset = at + index as u32 * spread;
             self.events.push(MidiEvent {
@@ -36,7 +36,7 @@ impl Performance {
         }
     }
 
-    fn control(&mut self, at: u32, cc: u8, value: u8) {
+    pub fn control(&mut self, at: u32, cc: u8, value: u8) {
         self.events.push(MidiEvent {
             frame: at * MS,
             data: [0xb0, cc, value],

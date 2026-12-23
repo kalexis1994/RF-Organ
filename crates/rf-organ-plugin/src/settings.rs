@@ -41,6 +41,7 @@ pub const DRUM_MICROPHONE_TYPE: u32 = 96;
 pub const SUSTAIN_PEDAL: u32 = 97;
 pub const PEDAL_DRAWBAR_LAST: u32 = PEDAL_DRAWBAR_FIRST + PEDAL_DRAWBAR_COUNT as u32 - 1;
 pub const ROTARY_MODE: u32 = 16;
+pub const SCANNER_MODE: u32 = 19;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Settings {
@@ -284,7 +285,7 @@ impl Settings {
             ROTARY_MODE => f64::from(self.rotary_mode as u8),
             17 => self.rotary_mix,
             18 => self.rotary_acceleration,
-            19 => f64::from(self.scanner_mode as u8),
+            SCANNER_MODE => f64::from(self.scanner_mode as u8),
             20 => {
                 if self.percussion_enabled {
                     1.0
@@ -374,7 +375,7 @@ impl Settings {
             }
             17 => self.rotary_mix = value,
             18 => self.rotary_acceleration = value,
-            19 if value.fract() == 0.0 => {
+            SCANNER_MODE if value.fract() == 0.0 => {
                 self.scanner_mode = ScannerMode::from_index(value as u8)?;
             }
             20 if value == 0.0 || value == 1.0 => self.percussion_enabled = value == 1.0,
@@ -758,7 +759,7 @@ impl Group {
             55 | 56 => Self::RotaryStopAngles,
             57 => Self::Mains,
             59 | DRUM_MICROPHONE_TYPE => Self::MicrophoneType,
-            19 | 35 | 36 => Self::Scanner,
+            SCANNER_MODE | 35 | 36 => Self::Scanner,
             20..=23 => Self::Percussion,
             ROTARY_DRIVE => Self::RotaryDrive,
             SUSTAIN_PEDAL => Self::SustainPedal,
@@ -769,7 +770,7 @@ impl Group {
 
 /// The programs the plugin ships with, in the order the catalogue lists them.
 ///
-/// They come in five banks. The console's own setups come first: a
+/// They come in six banks. The console's own setups come first: a
 /// registration with the percussion, vibrato, cabinet and drive that show
 /// what the instrument does. Then two banks of ways of playing it, jazz and
 /// blues, then gospel and rock, whose registrations are the ones players
@@ -782,11 +783,11 @@ impl Group {
 /// older than any tonewheel instrument; the provenance of the figures is in
 /// THIRD_PARTY_NOTICES.md, which is where this project keeps trademarks.
 ///
-/// Player Sessions closes the list with four performance registrations.
-/// A program that places the horn's microphones itself was voiced on a
-/// spaced pair in front of the cabinet, and says so; every other one takes
-/// the studio placement that is the default.
-pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 25] {
+/// Player Sessions adds four performance registrations. Rotary Space
+/// uses one registration throughout so only microphone and reflection
+/// settings change when the player switches between the four scenes.
+pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 29] {
+    let [center, front, sides, room] = crate::rotary_scenes();
     let straight = Settings::default();
     let third_percussion = |volume| Settings {
         percussion_enabled: true,
@@ -1109,6 +1110,11 @@ pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 25] {
             "A pushed fast cabinet with the top drawbar out and less bass for rock chords.",
             player_sessions::iron_stack(),
         ),
+        // Rotary Space.
+        center.program(),
+        front.program(),
+        sides.program(),
+        room.program(),
     ]
 }
 

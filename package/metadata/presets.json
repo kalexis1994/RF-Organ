@@ -25,6 +25,11 @@
       "id": "player-sessions",
       "name": "Player Sessions",
       "order": 4
+    },
+    {
+      "id": "rotary-space",
+      "name": "Rotary Space",
+      "order": 5
     }
   ],
   "presets": [
@@ -379,6 +384,66 @@
         "tremolo"
       ],
       "description": "A pushed fast cabinet with the top drawbar out and less bass for rock chords."
+    },
+    {
+      "id": "studio-center",
+      "name": "Studio Center",
+      "bank": "rotary-space",
+      "editable": false,
+      "category": "Organ",
+      "order": 0,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "chorus",
+        "stereo"
+      ],
+      "description": "Reference cabinet with the horn in stereo and the drum microphones together."
+    },
+    {
+      "id": "open-drum",
+      "name": "Open Drum",
+      "bank": "rotary-space",
+      "editable": false,
+      "category": "Organ",
+      "order": 1,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "chorus",
+        "stereo"
+      ],
+      "description": "Side horn pickup and a front drum pair spaced 32 cm apart."
+    },
+    {
+      "id": "twin-sides",
+      "name": "Twin Sides",
+      "bank": "rotary-space",
+      "editable": false,
+      "category": "Organ",
+      "order": 2,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "chorus",
+        "stereo"
+      ],
+      "description": "Opposing microphones at the sides of both rotors for a wider sweep."
+    },
+    {
+      "id": "room-arc",
+      "name": "Room Arc",
+      "bank": "rotary-space",
+      "editable": false,
+      "category": "Organ",
+      "order": 3,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "chorus",
+        "stereo"
+      ],
+      "description": "Two front pairs with stronger early reflections and a softer stereo sweep."
     }
   ]
 }

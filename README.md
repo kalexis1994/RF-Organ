@@ -10,7 +10,7 @@ RF-Organ is included in the RackForge Standard bundle. To install it separately,
 
 ## Start playing
 
-Open **RF-Organ** in PLAY and pick one of its 25 factory programs.
+Open **RF-Organ** in PLAY and pick one of its 29 factory programs.
 
 - **Straight 888** gives you the sound of the first three drawbars with a direct signal.
 - **Chorale 888** adds C3 scanner chorus and slow rotary movement.
@@ -30,6 +30,17 @@ The fifth bank adds four performance profiles. Switch between each pair with the
 | Iron Stack | Full Shout | Alternate clipped fifths with sustained octaves and switch from fast to slow. Listen for the bass under drive. |
 
 The [listening protocol](docs/PLAYER_SESSIONS.md) covers the blind comparisons, raw renders and MIDI performance import.
+
+### Rotary Space
+
+The sixth bank keeps the same 888 registration, C3 chorus and slow cabinet
+across four microphone setups. Try **Studio Center** for the original drum
+pickup, **Open Drum** for a spaced front pair, **Twin Sides** for opposing
+microphones or **Room Arc** for stronger reflections. Hold the same chord
+and tap the speed pedal to hear the horn and drum change speeds.
+
+The [Rotary Space comparison](docs/ROTARY_SPACE.md) includes a blind
+listening page with a mono switch and three synchronized passages.
 
 ## Connect a controller
 

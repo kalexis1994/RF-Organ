@@ -6,8 +6,10 @@ mod compare;
 mod dry_console;
 mod invariance;
 mod leslie;
+mod listening;
 mod player_sessions;
 mod provenance;
+mod rotary_space;
 mod sensitivity;
 mod signal;
 mod wav;
@@ -94,6 +96,15 @@ fn run() -> Result<(), Box<dyn Error>> {
             print!("{report}");
             println!("RF_ORGAN_LAB_LESLIE path={}", destination.display());
             Ok(())
+        }
+        Some("rotary-space") => {
+            let destination = arguments
+                .next()
+                .ok_or("rotary-space requires OUTPUT_DIRECTORY")?;
+            if arguments.next().is_some() {
+                return Err(usage().into());
+            }
+            rotary_space::run(Path::new(&destination))
         }
         Some("player-sessions") => {
             let destination = arguments
@@ -259,7 +270,7 @@ fn sensitivity_suite(destination: &Path) -> Result<(), Box<dyn Error>> {
 
 const fn usage() -> &'static str {
     "usage:\n  rf-organ-lab render OUTPUT_DIRECTORY [--transformer-drive-trims T1,T2,T3]\n  rf-organ-lab compare MODEL_DIRECTORY REFERENCE_DIRECTORY OUTPUT_DIRECTORY\n  rf-organ-lab sweep OUTPUT_DIRECTORY
-  rf-organ-lab provenance OUTPUT_FILE\n  rf-organ-lab sensitivity OUTPUT_DIRECTORY\n  rf-organ-lab dry-console OUTPUT_DIRECTORY\n  rf-organ-lab wheel-levels OUTPUT_DIRECTORY\n  rf-organ-lab leslie OUTPUT_DIRECTORY\n  rf-organ-lab player-sessions OUTPUT_DIRECTORY [PERFORMANCE.mid]"
+  rf-organ-lab provenance OUTPUT_FILE\n  rf-organ-lab sensitivity OUTPUT_DIRECTORY\n  rf-organ-lab dry-console OUTPUT_DIRECTORY\n  rf-organ-lab wheel-levels OUTPUT_DIRECTORY\n  rf-organ-lab leslie OUTPUT_DIRECTORY\n  rf-organ-lab player-sessions OUTPUT_DIRECTORY [PERFORMANCE.mid]\n  rf-organ-lab rotary-space OUTPUT_DIRECTORY"
 }
 
 /// Parses the optional per-transformer drive trims. They exist so that a

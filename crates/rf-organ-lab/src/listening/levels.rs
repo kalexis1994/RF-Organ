@@ -34,13 +34,15 @@ pub struct Take {
 
 // A single post-render gain preserves the pedal curve and drive.
 // Lower both targets if either peak needs more headroom.
-pub fn match_pair(pair: [Vec<f32>; 2]) -> Result<[Take; 2], Box<dyn Error>> {
-    let [a, b] = pair;
-    let left = Levels::measure(&a)?;
-    let right = Levels::measure(&b)?;
-    let target = (-23.0_f64)
-        .min(left.lufs - left.peak_db - 2.)
-        .min(right.lufs - right.peak_db - 2.);
+pub fn match_group(group: impl IntoIterator<Item = Vec<f32>>) -> Result<Vec<Take>, Box<dyn Error>> {
+    let group: Vec<_> = group.into_iter().collect();
+    let levels = group
+        .iter()
+        .map(|samples| Levels::measure(samples))
+        .collect::<Result<Vec<_>, _>>()?;
+    let target = levels.iter().fold(-23.0_f64, |limit, item| {
+        limit.min(item.lufs - item.peak_db - 2.)
+    });
     let adjust = |mut samples: Vec<f32>, raw: Levels| -> Result<Take, Box<dyn Error>> {
         let gain_db = target - raw.lufs;
         let gain = 10_f64.powf(gain_db / 20.) as f32;
@@ -58,7 +60,11 @@ pub fn match_pair(pair: [Vec<f32>; 2]) -> Result<[Take; 2], Box<dyn Error>> {
             samples,
         })
     };
-    Ok([adjust(a, left)?, adjust(b, right)?])
+    group
+        .into_iter()
+        .zip(levels)
+        .map(|(samples, raw)| adjust(samples, raw))
+        .collect()
 }
 
 #[cfg(test)]
@@ -72,7 +78,8 @@ mod tests {
             .collect();
         source[8000] = 0.96;
         let quiet = source.iter().map(|x| x * 0.1).collect();
-        let [a, b] = match_pair([source, quiet]).unwrap();
+        let takes = match_group([source, quiet]).unwrap();
+        let (a, b) = (&takes[0], &takes[1]);
         assert!(a.matched.lufs < -23.);
         assert!((a.matched.lufs - b.matched.lufs).abs() < 0.1);
         assert!((b.gain_db - a.gain_db - 20.).abs() < 0.1);

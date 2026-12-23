@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RF-Organ · Rotary Space</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#fcf0d7;--muted:#c1b9aa;--gold:#ffc17e;--mint:#90e3c7;--line:#494741}
+body{margin:0;background:#141615;color:var(--ink);font:16px/1.45 system-ui}
+main{max-width:860px;margin:auto;padding:4vh 22px 5vh}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+small,header{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:650}
+header,.gold{color:var(--gold)}
+h1{font:normal clamp(40px,6.5vw,64px)/1 Georgia,serif;letter-spacing:-.045em;margin:18px 0 12px}
+p{margin:0 0 14px;color:var(--muted);font-size:15px}
+button,textarea{background:#292b29;border:1px solid #55554e;border-radius:8px;padding:11px 15px;color:inherit;cursor:pointer;font:inherit}
+button:hover:enabled{border-color:var(--gold)}
+button[aria-pressed=true],#play{background:var(--gold);border-color:var(--gold);color:#271b0f}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+#passages,#choices{display:grid;gap:9px}
+#passages{grid-template-columns:repeat(3,1fr);margin:22px 0 12px}
+#passages button{font-size:15px;padding:10px 3px}
+#passages button[aria-pressed=true],#mono[aria-pressed=true]{background:#223630;color:var(--mint);border-color:#70b9a3}
+.deck{display:grid;grid-template-columns:1.7fr 1fr;border:1px solid #464741;border-radius:14px;background:#202221;padding:18px;gap:19px;align-items:center}
+#choices{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0 18px}
+#choices button{padding:11px 2px;font-weight:620;font-size:14px}
+#choices b{display:block;font:34px/1.2 Georgia,serif}
+canvas{display:block;width:100%;background:#101b18;border:1px solid #365049;border-radius:9px;aspect-ratio:1.12}
+figure{margin:0;min-width:0}
+figcaption{text-align:center;color:var(--mint);font-size:12px;margin-top:7px}
+#play{font-weight:650;flex:1}
+#mono{flex:1}
+#position{width:100%;height:5px;background:#4b4e49;border-radius:4px;overflow:hidden;margin:18px 0 6px}
+#position i{display:block;height:100%;background:var(--mint);transform:scaleX(0);transform-origin:left}
+#time{font-variant-numeric:tabular-nums}
+#position+div{font-size:13px;color:var(--muted)}
+#answer{margin:18px 0 0}
+article{display:grid;grid-template-columns:155px 1fr;padding:10px 0;border-top:1px solid var(--line);gap:10px;font-size:14px;color:var(--muted)}
+article b{color:var(--gold)}
+footer{margin:16px 0 12px;flex-wrap:wrap}
+#notes{display:block;width:100%;resize:vertical;cursor:text;margin-top:6px}
+label,#message{font-size:14px;color:var(--muted)}
+#message{color:var(--gold)}
+@media(max-width:620px){main{padding:20px 14px}header,small{font-size:10px}.deck{grid-template-columns:1fr;padding:13px;gap:12px}figure{max-width:205px;justify-self:center}#choices b{font-size:26px}article{grid-template-columns:1fr;gap:4px}button{font-size:14px;padding:10px}#passages button{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>RF-Organ &nbsp; / &nbsp; Listening room</span><span>888 &nbsp; · &nbsp; 48 kHz</span></header>
+<h1>Rotary Space</h1>
+<p>Four microphone setups. One performance. Choose a letter and press Play. Switch with A–D while the chord rings.</p>
+<div id="passages" role="group" aria-label="Passage"></div>
+<p id="cue"></p>
+<div class="deck">
+<section>
+<div class="row"><small class="gold" id="mode">Blind comparison</small><small>Level matched</small></div>
+<div id="choices" role="group" aria-label="Cabinet setup"></div>
+<div class="row"><button id="play">Play loop</button><button id="mono" aria-pressed="false">Mono</button></div>
+<div id="position"><i></i></div>
+<div class="row"><span id="status">Ready</span><span id="time"></span></div>
+</section>
+<figure>
+<canvas width="560" height="500" aria-label="Stereo scope. The horizontal axis displays the channel difference."></canvas>
+<figcaption>Vertical · centre &nbsp; / &nbsp; Horizontal · sides</figcaption>
+</figure>
+</div>
+<p id="message" role="status"></p>
+<label>Listening notes
+<textarea id="notes" rows="2" maxlength="2000" placeholder="Which letter feels wide without losing the bass?"></textarea></label>
+<footer><button id="reveal" aria-pressed="false">Reveal setups</button><button id="save">Save notes and key</button></footer>
+<p>Letters stay the same across passages until you reload. Start with your volume low. Headphones recommended.</p>
+<section id="answer" hidden></section>
+</main>
+<script type="application/json" id="data">/* SESSION_DATA */</script>
+<script>/* PLAYER_SCRIPT */</script>
+</body></html>
