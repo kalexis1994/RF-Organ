@@ -48,6 +48,8 @@ pub(crate) const TIME_CEILING: f32 = 12.5;
 /// A mode switch reaches the motor through a relay and a clutch, so the rotor
 /// does not begin to change speed at once. Hammond exposes this as 0 to 1 s.
 pub(crate) const MODE_DELAY_SECONDS: f32 = 0.04;
+/// Full dry-to-wet slew. A software transition, separate from motor inertia.
+pub(crate) const MIX_SLEW_S: f32 = 0.005;
 
 const fn rpm_to_hz(rpm: f32) -> f32 {
     rpm / 60.0
@@ -841,6 +843,8 @@ pub struct Rotary {
     sample_rate: f32,
     mode: RotaryMode,
     mix: f32,
+    rendered_mix: Option<f32>,
+    mix_step: f32,
     amp: LeslieAmp,
     woofer_filter: Biquad,
     horn_filter: Biquad,
@@ -916,6 +920,8 @@ impl Rotary {
             sample_rate,
             mode: RotaryMode::Off,
             mix: 0.82,
+            rendered_mix: None,
+            mix_step: 1.0 / (sample_rate * model[Knob::MixSlewS]).max(1.0),
             amp: LeslieAmp::with_model(sample_rate, model),
             woofer_filter: Biquad::low_pass(sample_rate, WOOFER_COIL_H, WOOFER_SHUNT_F, driver),
             horn_filter: Biquad::high_pass(sample_rate, HORN_COIL_H, HORN_SERIES_F, driver),
@@ -1235,10 +1241,20 @@ impl Rotary {
         let horn_facing_right = horn_right.facing;
         let drum_facing_left = drum_path_left.facing;
         let drum_facing_right = drum_path_right.facing;
-        let raw_horn_left = self.horn_delay.read(horn_left.delay_samples) * horn_left.gain;
-        let raw_horn_right = self.horn_delay.read(horn_right.delay_samples) * horn_right.gain;
-        let drum_left = self.drum_delay.read(drum_path_left.delay_samples) * drum_path_left.gain;
-        let drum_right = self.drum_delay.read(drum_path_right.delay_samples) * drum_path_right.gain;
+        // Both paths through the crossover share the amp's FIR delay.
+        // Spend it inside the flight time, including the stationary sub.
+        // DelayLine clamps unusually close virtual stands to one frame.
+        let latency = self.amp.latency_frames() as f32;
+        let raw_horn_left =
+            self.horn_delay.read(horn_left.delay_samples - latency) * horn_left.gain;
+        let raw_horn_right =
+            self.horn_delay.read(horn_right.delay_samples - latency) * horn_right.gain;
+        let drum_left =
+            self.drum_delay.read(drum_path_left.delay_samples - latency) * drum_path_left.gain;
+        let drum_right = self
+            .drum_delay
+            .read(drum_path_right.delay_samples - latency)
+            * drum_path_right.gain;
 
         let horn_filter = one_pole(self.shaping.horn_shelf_hz, self.sample_rate);
         let (body_away, body_facing) = self.shaping.horn_body;
@@ -1305,10 +1321,10 @@ impl Rotary {
                 let horn = sub_into_horn;
                 let drum = SUB_INTO_DRUM;
                 (
-                    drum * line.read(paths[2].0) * paths[2].1
-                        + horn * line.read(paths[0].0) * paths[0].1,
-                    drum * line.read(paths[3].0) * paths[3].1
-                        + horn * line.read(paths[1].0) * paths[1].1,
+                    drum * line.read(paths[2].0 - latency) * paths[2].1
+                        + horn * line.read(paths[0].0 - latency) * paths[0].1,
+                    drum * line.read(paths[3].0 - latency) * paths[3].1
+                        + horn * line.read(paths[1].0 - latency) * paths[1].1,
                 )
             };
             let (sub_left, sub_right) = pickup(self.sub_paths, &self.drum_delay);
@@ -1330,11 +1346,16 @@ impl Rotary {
             - third.gain * self.cabinet_right.read(self.sample_rate * third.right_s);
         wet_left += self.shaping.reflection_level * self.reflections * reflection_left;
         wet_right += self.shaping.reflection_level * self.reflections * reflection_right;
-        let wet = if self.mode == RotaryMode::Off {
+        let target = if self.mode == RotaryMode::Off {
             0.0
         } else {
             self.mix
         };
+        // Start immediately at the program setting. Live edits ramp
+        // from the last audible mix, even when reversed mid-transition.
+        let previous = self.rendered_mix.unwrap_or(target);
+        let wet = target.clamp(previous - self.mix_step, previous + self.mix_step);
+        self.rendered_mix = Some(wet);
         [
             input * (1.0 - wet) + wet_left * wet,
             input * (1.0 - wet) + wet_right * wet,
@@ -1369,6 +1390,7 @@ impl Rotary {
     }
 
     pub fn reset(&mut self) {
+        self.rendered_mix = None;
         self.amp.reset();
         self.woofer_filter.reset();
         self.horn_filter.reset();
@@ -2014,6 +2036,60 @@ mod tests {
         }));
         let geometry = rotary.geometry();
         assert_eq!(geometry.horn.centre_m, geometry.drum.centre_m);
+    }
+
+    #[test]
+    fn reversing_mid_ramp_preserves_inertia_in_both_rotors() {
+        let mut rotary = Rotary::new(48_000.);
+        rotary.set_mode(RotaryMode::Tremolo);
+        for _ in 0..36_000 {
+            rotary.process(0.);
+        }
+        let before = rotary.diagnostics();
+        assert!(before.horn_speed_rpm > HORN_SLOW_RPM && before.horn_speed_rpm < HORN_FAST_RPM);
+        assert!(before.drum_speed_rpm > DRUM_SLOW_RPM && before.drum_speed_rpm < DRUM_FAST_RPM);
+        rotary.set_mode(RotaryMode::Chorale);
+        let mut previous = before;
+        for index in 0..96_000 {
+            rotary.process(0.);
+            let current = rotary.diagnostics();
+            if index < 1000 {
+                assert_eq!(current.horn_speed_rpm, before.horn_speed_rpm);
+                assert_eq!(current.drum_speed_rpm, before.drum_speed_rpm);
+            }
+            assert!(current.horn_speed_rpm <= previous.horn_speed_rpm);
+            assert!(current.drum_speed_rpm <= previous.drum_speed_rpm);
+            previous = current;
+        }
+        assert!((previous.horn_speed_rpm - HORN_SLOW_RPM).abs() < 0.01);
+        assert!((previous.drum_speed_rpm - DRUM_SLOW_RPM).abs() < 0.01);
+    }
+
+    #[test]
+    fn reversing_bypass_and_mix_stays_bounded_and_reaches_exact_dry() {
+        let mut rotary = Rotary::new(48_000.);
+        assert!(rotary.set_mix(1.0));
+        assert_eq!(rotary.process(0.1), [0.1; 2]);
+        rotary.set_mode(RotaryMode::Brake);
+        for frame in 0..800 {
+            match frame {
+                60 => rotary.set_mode(RotaryMode::Off),
+                80 => rotary.set_mode(RotaryMode::Chorale),
+                350 => assert!(rotary.set_mix(0.3)),
+                410 => rotary.set_mode(RotaryMode::Off),
+                _ => {}
+            }
+            let previous = rotary.rendered_mix.unwrap();
+            let output = rotary.process(0.1);
+            let wet = rotary.rendered_mix.unwrap();
+            assert!((wet - previous).abs() <= rotary.mix_step + 1e-6);
+            if frame == 340 {
+                assert_eq!(wet, 1.);
+            }
+            if frame > 700 {
+                assert_eq!(output, [0.1; 2]);
+            }
+        }
     }
 
     #[test]

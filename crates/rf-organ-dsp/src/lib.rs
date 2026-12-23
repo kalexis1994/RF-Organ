@@ -6,6 +6,7 @@
 //! The implementation is intentionally allocation-free. The current constants
 //! establish a physically informed baseline and remain subject to measurement.
 
+mod amp_resampler;
 mod contact;
 mod electronics;
 mod leslie_amp;

@@ -25,8 +25,8 @@ survey should look, not where the truth is.
 | measured | 4 |
 | derived | 6 |
 | borrowed | 4 |
-| provisional | 97 |
-| **total** | **141** |
+| provisional | 98 |
+| **total** | **142** |
 
 ## `tonewheel`
 
@@ -161,6 +161,7 @@ survey should look, not where the truth is.
 | `TIME_CEILING` | 12.5 | s | documented | exact | Hammond's ceiling for a transition. |
 | `ACCELERATION_BRISKEST` | 0.55 | ratio | provisional | 0.3 to 1 (assumed) | How the acceleration control maps onto the times; the middle lands near them. |
 | `ACCELERATION_SPAN` | 1.8 | ratio | provisional | 0.5 to 4 (assumed) | As the briskest scale. |
+| `MIX_SLEW_S` | 0.005 | s | provisional | 0.001 to 0.02 (assumed) | Full travel between dry and wet during live bypass and mix edits. Software choice. |
 | `MODE_DELAY_SECONDS` | 0.04 | s | provisional | 0 to 1 (sourced) | Hammond exposes the relay and clutch delay as 0 to 1 s. |
 | `RATED_MAINS_HZ` | 60 | Hz | documented | exact | The supply the quoted speeds belong to. |
 | `WOOFER_COIL_H` | 0.0052 | H | documented | exact | L3, in series with the woofer: Electro Music's 122 main amplifier schematic (redrawn 1995). |
@@ -189,7 +190,7 @@ survey should look, not where the truth is.
 | `OUTPUT_CUTOFF_V` | 38 | V | provisional | 30 to 50 (assumed) | Where a 6550 stops conducting at 310 V on its screens, from the valve's curves. |
 | `GRID_CONDUCTION_OHM` | 1500 | ohm | provisional | 500 to 5000 (assumed) | What a conducting 6550 grid presents; not published. |
 | `ORGAN_SOURCE_OHM` | 600 | ohm | provisional | 50 to 5000 (assumed) | The console's output through its connector kit; no kit's figure is published. |
-| `GRID_VOLTS_PER_UNIT` | 122.05 | V | provisional | 30 to 490 (assumed) | Anchored so an 888 chord at full expression reaches grid conduction at the middle of the drive control; a setting, not a property. Re-anchored by the laboratory. |
+| `GRID_VOLTS_PER_UNIT` | 123.3775 | V | provisional | 30 to 490 (assumed) | Anchored so an 888 chord at full expression reaches grid conduction at the middle of the drive control; a setting, not a property. Re-anchored by the laboratory. |
 | `DRIVE_SPAN_DB` | 24 | dB | provisional | 12 to 36 (assumed) | How far the drive control moves the amplifier's input, end to end. |
 | `AMP_DRIVE_DEFAULT` | 0.5 | control | provisional | 0 to 1 (assumed) | Where the drive control starts: the anchor itself. |
 
@@ -228,6 +229,7 @@ survey should look, not where the truth is.
 
 | Table | Basis | Rests on |
 |---|---|---|
+| `amp_resampler::PHASES` | derived | Unity-normalized Blackman-windowed sinc at quarter-sample phases, six host frames per side. |
 | `tonewheel::GEAR_RATIOS_60_HZ` | documented | The generator's gear train, translated from setBfree's 60 Hz table. |
 | `taper::TAPER` | measured | Fitted to Hammond's Table V and six consoles read off a busbar, the engine's console response taken out; scaled to keep the pedals' level. |
 | `taper::KEY_TAPER` | measured | Z / (Z + R) from five measured manuals' tapering wires and three consoles' wheel impedances; checked against key readings not used to set it. |

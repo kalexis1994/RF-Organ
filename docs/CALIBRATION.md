@@ -456,6 +456,79 @@ reference fit. Comparing a directory with itself returns the model's own
 coefficient exactly, with the bias visible beside it — presently -0.12, which
 is how much the transformers move the answer.
 
+## Cabinet calibration
+
+Run the six repeatable diagnostics at 48 kHz with the release lab.
+
+```text
+cargo run --locked --release -p rf-organ-lab -- leslie artifacts/leslie
+```
+
+### Amplifier and gain
+
+For 0.53.3-dev.3 the dry 888 phrase at full expression reaches 0.20263
+peak at cabinet input, after removing the lab's 0.72 output multiplier.
+Drive 0.5 maps that peak to a nominal 25 V grid swing at 123.3775 V per
+engine unit. This is a chosen operating point. The filters and soft knee
+still affect the output. At this setting the peak gain in
+`leslie-amp.csv` is −1.50 dB. The quiet-tone gain recovers to within
+one third of its initial shortfall in 20 ms, measured in 2 ms windows
+after clearing the loud burst from both FIR histories. The RC time
+constant in the circuit remains 22 ms.
+
+`leslie-bandwidth.csv` tests a 0.2 peak sine at 5.5 kHz and two chords
+at drives 0.5 and 1. The upper registration uses 000 008 888 and MIDI
+76, 80, 83. The dense registration uses all nine drawbars at eight and
+MIDI 41, 48, 53, 57, 60, 63, 67, 74. Both paths start with the same
+192 kHz console render. The lab applies an independent 257-tap, 22 kHz
+Blackman-windowed sinc decimator before the host-rate amplifier and
+after the reference amplifier. It aligns the real-time FIR latency and
+compares the middle 250 ms of each half-second chord.
+
+| Probe at 48 kHz | 203e3af half drive | New half drive | 203e3af full drive | New full drive |
+| --- | ---: | ---: | ---: | ---: |
+| 9.5 kHz spur relative to sine (dBc) | −54.35 | −105.69 | −27.15 | −84.76 |
+| Upper chord RMS residual (dB) | −29.65 | −66.04 | −29.13 | −47.80 |
+| Dense chord RMS residual (dB) | −41.55 | −71.93 | −38.06 | −57.22 |
+
+The 9.5 kHz bin catches the folded seventh harmonic. The chord error
+includes amplitude, filtering, phase and nonlinear differences against
+each build's own high-rate circuit. These figures quantify numerical
+agreement and cannot establish similarity to a physical amplifier.
+
+### Radiation, motion and mono playback
+
+- `leslie-directivity.csv` freezes each rotor at four angles after
+  spinning up. It reports the actual angles, with reflections disabled,
+  minimum drive and isolated horn, drum and stationary spill. At 800 Hz
+  facing forward, horn and drum gains are −4.00 and −3.74 dB. At 5 kHz
+  the horn falls 12.76 dB from front to back. These values include the
+  crossover and pickup geometry. The coincident omni pair is 1.2 m
+  from the pivot. The [122A recording study](https://kronland.fr/wp-content/uploads/2008/06/Perceptual-Simulation-of-Moving-Sources.pdf#page=5)
+  informed the distance choice. Cabinet and pivot distances differ.
+- `leslie-reversal.csv` records both speeds every 10 ms. The command
+  returns to Chorale 1.3 s into acceleration at 400 and 185.35 rpm.
+  Both rotors are back at 48 and 40 rpm when Brake starts at 3.5 s.
+- `leslie-stereo.csv` compares the default array with two front omni
+  pairs at 1.2 m and 30 cm spacing, each at 82% and 100% wet. The
+  scenes vary capsule pattern and spacing as well as distance. Use the
+  888 phrase and two-second versions of both chords. Compare (L+R)/2
+  power to mean channel power overall and in three bands using 4096-point
+  Hann windows with 50% overlap. At 82% wet with the default array in
+  Tremolo, 888 loses 0.008 dB overall versus 0.89 dB on the upper chord.
+  The latter loses 2.67 dB from 2.4 to 10 kHz. Overall correlation can
+  hide cancellation in a quieter band.
+- `leslie-switching.csv` measures a continuous 1 kHz sine in 1 ms
+  windows during Off, Brake and Off. At 100% wet, the settled Brake
+  gain is −4.07 dB at this angle. Off returns to unity within 5 ms.
+  The final column measures the largest adjacent mono step relative to
+  the input peak, including the normal slope of the sine.
+
+For physical calibration, retain raw gain, angles and microphone geometry
+along with matched console and cabinet takes. The speaker impedance,
+driver responses and motor curves still need measurements on the same
+cabinet. Keep a separate performance for validation.
+
 ## Rotary geometry protocol
 
 `rotary-doppler.csv` and the `doppler-` and `arrival-` rows of

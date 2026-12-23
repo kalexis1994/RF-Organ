@@ -197,8 +197,22 @@ no further; louder registrations go past it. The host's output level now
 comes after the cabinet, so it no longer changes how hard the amplifier is
 driven.
 
+The amplifier runs at 4x through 48 kHz, 2x above 48 through 96 kHz
+and the host rate above 96 kHz. Each linear-phase polyphase FIR pass
+costs six host frames when active. The horn, drum and stationary woofer
+subtract the combined delay from their propagation time before the
+reflection taps. The delay line needs at least one sample. Paths shorter
+than 13 frames therefore arrive late when oversampling is active. The
+direct console keeps its original timing.
+
+The first sample after reset uses the requested mix immediately. Live
+mix edits and switches through Off slew at one full scale per 5 ms.
+Reversing a switch resumes from the current blend. The cabinet keeps
+running in Off so returning to it preserves rotor and amplifier state.
+
 The horn turns counter-clockwise and the drum clockwise, at 400 and 340 rpm
-fast and 40 rpm slow. Each rotor has its own rise, fall and brake time, and a
+fast and 48 and 40 rpm slow on a 60 Hz supply.
+Each rotor has its own rise, fall and brake time, and a
 time means what Hammond says it means: the seconds needed to cross the whole
 speed range. The rate is therefore what stays constant, so braking from the
 slow speed takes a tenth of the time braking from fast does, and the drum takes

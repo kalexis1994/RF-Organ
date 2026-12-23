@@ -140,6 +140,7 @@ knobs! {
     DrumBrakeS => rotary::DRUM_BRAKE_SECONDS,
     AccelerationBriskest => rotary::ACCELERATION_BRISKEST,
     AccelerationSpan => rotary::ACCELERATION_SPAN,
+    MixSlewS => rotary::MIX_SLEW_S,
     ModeDelayS => rotary::MODE_DELAY_SECONDS,
     DriverOhm => rotary::DRIVER_OHM,
     AmpDriverGain => leslie_amp::DRIVER_GAIN,

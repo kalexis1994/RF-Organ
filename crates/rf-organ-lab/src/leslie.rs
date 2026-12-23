@@ -9,6 +9,28 @@
 //! leads the second. And the blocking: after the grids have conducted, the
 //! coupling capacitors take the time 0.1 uF and 220 k give them to let go.
 
+mod bandwidth;
+mod cabinet;
+
+pub fn write_diagnostics(destination: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
+    use std::fs::write;
+    write(
+        destination.join("leslie-bandwidth.csv"),
+        bandwidth::report(),
+    )?;
+    write(
+        destination.join("leslie-directivity.csv"),
+        cabinet::directivity(),
+    )?;
+    write(destination.join("leslie-stereo.csv"), cabinet::stereo()?)?;
+    write(
+        destination.join("leslie-switching.csv"),
+        cabinet::switching(),
+    )?;
+    write(destination.join("leslie-reversal.csv"), cabinet::reversal())?;
+    Ok(())
+}
+
 use crate::captures::SAMPLE_RATE;
 use crate::signal::{decibels, peak, spectral_amplitude};
 use crate::{Scenario, render_phrase};
@@ -100,7 +122,11 @@ pub fn recovery_seconds() -> Result<f64, String> {
         4.0 * edge(0.5)?,
         SAMPLE_RATE as usize / 5,
     );
-    let after = tone(&mut amp, 1_000.0, quiet, SAMPLE_RATE as usize / 2);
+    // The loud burst remains in both finite filter histories for
+    // twice their combined group delay. Start with a quiet-only window.
+    let flush = 2 * amp.latency_frames();
+    let after = tone(&mut amp, 1_000.0, quiet, SAMPLE_RATE as usize / 2 + flush);
+    let after = &after[flush..];
     let window = SAMPLE_RATE as usize / 500;
     let shortfall = after
         .chunks(window)

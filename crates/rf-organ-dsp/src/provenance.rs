@@ -873,6 +873,14 @@ pub const CONSTANTS: &[Constant] = &[
         "As the briskest scale.",
     ),
     c(
+        "rotary::MIX_SLEW_S",
+        f(rotary::MIX_SLEW_S),
+        "s",
+        Provisional,
+        Assumed(0.001, 0.020),
+        "Full travel between dry and wet during live bypass and mix edits. Software choice.",
+    ),
+    c(
         "rotary::MODE_DELAY_SECONDS",
         f(rotary::MODE_DELAY_SECONDS),
         "s",
@@ -1292,6 +1300,11 @@ pub const CONSTANTS: &[Constant] = &[
 
 pub const TABLES: &[Table] = &[
     Table {
+        name: "amp_resampler::PHASES",
+        basis: Derived,
+        note: "Unity-normalized Blackman-windowed sinc at quarter-sample phases, six host frames per side.",
+    },
+    Table {
         name: "tonewheel::GEAR_RATIOS_60_HZ",
         basis: Documented,
         note: "The generator's gear train, translated from setBfree's 60 Hz table.",
@@ -1363,7 +1376,8 @@ mod tests {
     use crate::model::{Knob, Model};
 
     /// The modules whose scalars the model is built from, as source text.
-    const SOURCES: [(&str, &str); 14] = [
+    const SOURCES: [(&str, &str); 15] = [
+        ("amp_resampler", include_str!("amp_resampler.rs")),
         ("contact", include_str!("contact.rs")),
         ("electronics", include_str!("electronics.rs")),
         ("leslie_amp", include_str!("leslie_amp.rs")),

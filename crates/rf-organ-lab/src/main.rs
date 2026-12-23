@@ -89,6 +89,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             fs::create_dir_all(&destination)?;
             let report = leslie::report()?;
             fs::write(destination.join("leslie-amp.csv"), &report)?;
+            leslie::write_diagnostics(&destination)?;
             print!("{report}");
             println!("RF_ORGAN_LAB_LESLIE path={}", destination.display());
             Ok(())

@@ -74,7 +74,7 @@ pub(crate) const ORGAN_SOURCE_OHM: f32 = 600.0;
 /// control: an 888 chord at full expression just reaches the 6550 grids'
 /// conduction there. Provisional - the point a cabinet starts to break up is
 /// a setting, not a property - and the laboratory holds this to that anchor.
-pub(crate) const GRID_VOLTS_PER_UNIT: f32 = 122.05;
+pub(crate) const GRID_VOLTS_PER_UNIT: f32 = 123.3775;
 /// How far the drive control moves that, in decibels, end to end.
 pub(crate) const DRIVE_SPAN_DB: f32 = 24.0;
 /// Where the drive control starts.
@@ -84,7 +84,14 @@ pub const AMP_DRIVE_DEFAULT: f32 = 0.5;
 /// conduct; a numerical smoothing rather than a valve property.
 const KNEE_V: f32 = 1.0;
 
+use crate::amp_resampler::{AmpResampler, Rate};
+
 pub struct LeslieAmp {
+    filter: AmpResampler,
+    circuit: ValveCircuit,
+}
+
+struct ValveCircuit {
     /// The input's low pass, bilinear with its corner held where the parts
     /// put it: feed-forward gain and feedback coefficient.
     input: [f32; 2],
@@ -110,6 +117,34 @@ impl LeslieAmp {
     }
 
     pub fn with_model(sample_rate: f32, model: &Model) -> Self {
+        let rate = Rate::for_host(sample_rate);
+        Self {
+            filter: AmpResampler::new(rate),
+            circuit: ValveCircuit::with_model(sample_rate * rate.factor() as f32, model),
+        }
+    }
+
+    pub fn set_drive(&mut self, value: f32) -> bool {
+        self.circuit.set_drive(value)
+    }
+
+    pub fn reset(&mut self) {
+        self.filter.clear();
+        self.circuit.reset();
+    }
+
+    pub fn process(&mut self, input: f32) -> f32 {
+        self.filter.process(input, |x| self.circuit.process(x))
+    }
+
+    /// Total filter delay at the host rate, before acoustic propagation.
+    pub fn latency_frames(&self) -> usize {
+        self.filter.latency()
+    }
+}
+
+impl ValveCircuit {
+    fn with_model(sample_rate: f32, model: &Model) -> Self {
         let driver_source = parallel(
             parallel(model[Knob::AmpDriverPlateOhm], DRIVER_PLATE_LOAD_OHM),
             GRID_LEAK_OHM,
