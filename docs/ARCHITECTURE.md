@@ -43,10 +43,14 @@ The two magnetic states are independent, matching the documented T1 and T2
 paths. Percussion does not pass through either matching transformer or the
 scanner; it joins the non-vibrato and scanner-return channels at the V4A sum.
 
-The console electronics place a reduced V4A stage before the capacitive swell
-network and a reduced V4B stage after it. The expression network exposes its
-section capacitance and low-frequency corner to the laboratory so future
-reference captures can replace provisional response coefficients.
+The console electronics place the swell network between V4A and V4B.
+Two identical low shelves and a treble shelf reproduce the heel-to-toe
+ratio of one measured B-3. Each low shelf takes the square root of the
+bass and mid gains. Expanding the cascade lets both integrators run at
+fixed input levels as the player moves the pedal. The theoretical corner
+of a 60 pF section and R34 remains a component diagnostic. The measured
+chain calls for a different effective pole. Zero expression character
+retains the linear, fully muting option.
 
 After V4B, the AO-28 tone control applies a broad shelf above 200 Hz. A reduced
 V3B/12BH7 stage drives T3, whose magnetic state is independent from the T1/T2
@@ -148,12 +152,13 @@ above the third at normal levels and let the third overtake only when the
 drive control is pushed into hard clipping, which is what a single-ended
 triode does.
 
-The expression network sits between V4A and V4B, so the pedal changes how hard
-the later stages are driven rather than scaling the output. Its one fitted
-parameter is how much of the pedal's attenuation the middle band takes
-compared with the ends; the laboratory fits it from captures with the pedal
-parked at documented positions, and reports the bias of that estimator by
-fitting the model's own captures first.
+The pedal affects the drive into V4B and V3B. Character changes the
+heel gain and the curvature of the pedal travel. An additional low cut
+and a treble shelf between V3B and T3 represent the full-swell response.
+Their placement is provisional. The observed transfer includes every
+stage from A to G. Refitting both taper tables accounts for the part of
+this response already contained in Hammond's busbar readings. See the
+[dry-console protocol](CALIBRATION.md#dry-console-calibration).
 
 ## Generator
 

@@ -610,3 +610,15 @@ Version 0.13.0 adds an independently written two-tone transformer probe and
 upper/lower reference-capture triplets based on Hammond's published C/F
 difference-product listening test. It reports combined T2+T3 and T1+T3 paths;
 no individual transformer coefficient is presented as measured or fitted.
+
+## Dry console and swell response
+
+Marc Michalzik, *Das Hammond-Technikhandbuch Teil 2*, version 2.20
+(2025), [chapters 18 and 21](https://www.bymm.de/documents/00/Hammond_Technikhandbuch_Teil2_V2_20.pdf#page=155).
+Figure 174 compares the A-to-G response of B-3 serial 74763 at the two
+swell limits. RF-Organ uses approximate level differences read from the
+plot and the cursor readings at 1016.05 Hz. The 40 mV RMS operating point
+and typical distortion in section 21.3 set a laboratory level convention.
+The capacitor recovery discussion and visual decay measurements in
+sections 16.11 and 18 do not supply a recharge curve. The filter design,
+parameters, interpolation and analysis code are RF-Organ's own.

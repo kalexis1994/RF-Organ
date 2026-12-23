@@ -132,7 +132,8 @@ fn analyze_inner() -> Result<Artifacts, String> {
 }
 
 fn expression_probe() -> (Vec<Measurement>, String) {
-    const POSITIONS: [(&str, f32); 5] = [
+    const POSITIONS: [(&str, f32); 6] = [
+        ("0", 0.0),
         ("12.5", 0.125),
         ("25", 0.25),
         ("50", 0.5),
@@ -147,6 +148,7 @@ fn expression_probe() -> (Vec<Measurement>, String) {
         for (band, frequency) in FREQUENCIES {
             let (gain_db, diagnostics) = expression_gain(position, frequency);
             let probe = match position_name {
+                "0" => "expression-0",
                 "12.5" => "expression-12.5",
                 "25" => "expression-25",
                 "50" => "expression-50",
@@ -2673,7 +2675,7 @@ fn preset_panel_probe() -> Result<(Vec<Measurement>, String), String> {
     Ok((measurements, csv))
 }
 
-fn clean_engine() -> Result<OrganEngine, String> {
+pub(crate) fn clean_engine() -> Result<OrganEngine, String> {
     let mut engine = OrganEngine::new(SAMPLE_RATE as f32).map_err(|error| error.0.to_owned())?;
     for part in [OrganPart::Upper, OrganPart::Lower] {
         for drawbar in 0..DRAWBAR_COUNT {
@@ -2749,8 +2751,8 @@ mod tests {
             .unwrap()
     }
 
-    /// How far the 8' may sit from the shipped tables: the console's own
-    /// response across that range, which measured 0.58 dB when this was set.
+    /// Allow only a small residual after including the independently
+    /// injected clean console response at the actual carrier frequency.
     const TABLE_TOLERANCE_DB: f64 = 1.0;
 
     /// What the probe reads key by key along the 8' is what the shipped wheel
@@ -2778,7 +2780,8 @@ mod tests {
                 let expected = decibels(
                     f64::from(rf_organ_dsp::TAPER[wheel])
                         * f64::from(rf_organ_dsp::KEY_TAPER[key][2]),
-                );
+                ) + expression_gain(1.0, f64::from(gear_frequency(wheel).unwrap()))
+                    .0;
                 measured - expected
             })
             .collect::<Vec<_>>();
@@ -2787,7 +2790,7 @@ mod tests {
             .iter()
             .map(|difference| (difference - mean).abs())
             .fold(0.0, f64::max);
-        // What is left is the console's own response across the 8' range.
+        // A change in generator taper must still fail after de-embedding the preamp.
         assert!(worst < TABLE_TOLERANCE_DB, "{worst} dB from the tables");
         let sideband = value("generator-eccentricity");
         assert!(
@@ -3418,10 +3421,16 @@ mod tests {
                 .unwrap()
                 .value
         };
-        assert!(gain("expression-25", "low-gain") > gain("expression-25", "mid-gain"));
-        assert!(gain("expression-25", "high-gain") > gain("expression-25", "mid-gain"));
+        // Compare against the open pedal at each frequency so the
+        // fixed preamp roll-off cancels out of the pedal measurement.
+        let quarter = |metric| gain("expression-25", metric) - gain("expression-100", metric);
+        assert!(quarter("low-gain") > quarter("mid-gain"));
+        assert!(quarter("high-gain") > quarter("mid-gain"));
         assert!(gain("expression-100", "mid-gain").abs() < 0.05);
-        assert_eq!(csv.lines().count(), 16);
+        assert_eq!(csv.lines().count(), 19);
+        let travel = |metric| gain("expression-0", metric) - gain("expression-100", metric);
+        assert!((travel("mid-gain") + 39.4).abs() < 0.5);
+        assert!(travel("low-gain") > travel("mid-gain") + 20.0);
     }
 
     /// The console's stages are asymmetric, so second harmonic leads, and

@@ -25,8 +25,8 @@ survey should look, not where the truth is.
 | measured | 4 |
 | derived | 6 |
 | borrowed | 4 |
-| provisional | 90 |
-| **total** | **134** |
+| provisional | 97 |
+| **total** | **141** |
 
 ## `tonewheel`
 
@@ -117,8 +117,12 @@ survey should look, not where the truth is.
 |---|---:|---|---|---|---|
 | `EXPRESSION_SECTION_CAPACITANCE_PF` | 60 | pF | documented | exact | AO-28: 60 pF per expression-control section. |
 | `EXPRESSION_GRID_RESISTANCE_OHM` | 15000000 | ohm | documented | exact | AO-28: R34, 15 megohm. |
-| `EXPRESSION_LOW_HZ` | 176.83882 | Hz | derived | exact | The corner R34 makes with one section; its role as the low band's corner is this model's reduction. |
-| `EXPRESSION_HIGH_HZ` | 4000 | Hz | provisional | 2000 to 8000 (assumed) | The C17/C22/C24 high shoulder is a calibration target. |
+| `EXPRESSION_LOW_HZ` | 176.83882 | Hz | derived | exact | R34 and one section give a component reference. The effective heel pole is fitted separately. |
+| `HEEL_POLE_HZ` | 54 | Hz | provisional | 36 to 80 (assumed) | Common pole for both bass shelves fitted to B-3 #74763, Michalzik Fig. 174. Span assumed. |
+| `HEEL_BASS_GAIN` | 0.955 | ratio | provisional | 0.7 to 1 (assumed) | Bass floor per unit of character fitted to B-3 #74763, Michalzik Fig. 174. Span assumed. |
+| `HEEL_MID_GAIN` | 0.0156 | ratio | provisional | 0.01 to 0.023 (assumed) | Middle floor per unit of character fitted to B-3 #74763, Michalzik Fig. 174. Span assumed. |
+| `HEEL_TREBLE_GAIN` | 0.049 | ratio | provisional | 0.025 to 0.075 (assumed) | Treble floor per unit of character fitted to B-3 #74763, Michalzik Fig. 174. Span assumed. |
+| `EXPRESSION_HIGH_HZ` | 8300 | Hz | provisional | 4000 to 12000 (assumed) | Effective treble pole fitted to B-3 #74763, Michalzik Fig. 174. |
 | `EXPRESSION_LOW_SHARE` | 0.72 | ratio | provisional | 0 to 1 (assumed) | The transfer between moving and fixed plates is a calibration target. |
 | `EXPRESSION_HIGH_SHARE` | 0.48 | ratio | provisional | 0 to 1 (assumed) | As the low band's share. |
 | `EXPRESSION_SLEW_S` | 0.008 | s | provisional | 0.002 to 0.05 (assumed) | Stands for the pedal's mechanical travel. |
@@ -132,6 +136,9 @@ survey should look, not where the truth is.
 | `V3B_DRIVE_SHARE` | 0.2 | ratio | provisional | 0 to 1 (assumed) | As V4A's. |
 | `STAGE_DRIVE_GAIN` | 7 | gain | provisional | 2 to 15 (assumed) | How hard the drive control pushes a stage into its curve; the stage values are not legible. |
 | `STAGE_MAKEUP` | 3.2 | gain | provisional | 1 to 6 (assumed) | Keeps a driven stage near its clean level. |
+| `CONSOLE_RUMBLE_HZ` | 45 | Hz | provisional | 25 to 65 (assumed) | Effective high-pass in addition to the DC block, fitted to the open-pedal curve of Fig. 174. |
+| `CONSOLE_TREBLE_LIMIT` | 0.1 | ratio | provisional | 0 to 0.25 (assumed) | Direct share at the top of the digital shelf. No isolated measurement above the organ band. |
+| `CONSOLE_ROLLOFF_HZ` | 12500 | Hz | provisional | 9000 to 16000 (assumed) | Effective treble roll-off fitted to the open-pedal curve of Fig. 174 below 10 kHz. |
 | `DC_BLOCK_HZ` | 18 | Hz | provisional | 5 to 40 (assumed) | The coupling capacitors after V3B; their values are not legible in the available scan. |
 | `STAGE_CHARACTER_DEFAULT` | 1 | control | provisional | 0 to 3 (assumed) | Where the shared stage character starts; one means the asymmetries as written. |
 

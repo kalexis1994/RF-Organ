@@ -48,7 +48,7 @@ cargo run --release -p rf-organ-lab -- render artifacts/calibration
 - a nine-file T3 injection grid at three documented injection levels;
 - the integrated rotary cabinet impulse response;
 - an end-to-end A4 frequency, RMS and peak probe;
-- expression gain at 80 Hz, 1 kHz and 8 kHz for five pedal positions;
+- expression gain at 80 Hz, 1 kHz and 8 kHz for six pedal positions;
 - AO-28 tone-control response at 100 Hz, 1 kHz and 10 kHz across ±9 dB;
 - console harmonic structure against drive at two signal levels, reported per
   harmonic and as total distortion;
@@ -115,9 +115,9 @@ tables retain the underlying curves:
   This end-to-end response includes the provisional L20 branch, matching
   transformer and console coupling network; it deliberately does not pretend
   that the measured tail belongs to one component in isolation.
-- `expression-response.csv` records the swell-section capacitance, provisional
-  low corner and gain at each probe frequency without drive or tone trim,
-  making the passive-network coefficients independently fit-able.
+- `expression-response.csv` records the swell-section capacitance, R34
+  component corner and total gain through the clean console. Subtract the
+  fully open reading at the same frequency to isolate the pedal response.
 - `tone-control-response.csv` records gain relative to neutral at three
   frequencies for five control positions, isolating the post-V4B shelf.
 - `console-distortion.csv` records the first four harmonics and total
@@ -332,6 +332,105 @@ level and the drawbar cut are exactly what the measurement produces, so the
 reference value is the candidate. The drawbar cut it reports is the end-to-end
 one, measured through the matching transformer and console, and comes out
 slightly under the 6 dB the tablet takes at the manual.
+
+## Dry console calibration
+
+Use the release lab from the repository root. Neither command opens a
+device. The first exercise bypasses scanner and cabinet. The second
+checks both levels before proposing replacements for the taper tables.
+
+```sh
+cargo run --locked --release -p rf-organ-lab -- dry-console target/dry
+cargo run --locked --release -p rf-organ-lab -- wheel-levels target/wheels
+```
+
+### Reference and limits
+
+[Marc Michalzik, Das Hammond-Technikhandbuch Teil 2, Fig. 174](https://www.bymm.de/documents/00/Hammond_Technikhandbuch_Teil2_V2_20.pdf#page=155)
+shows the A-to-G response of B-3 #74763 at 50 mV RMS, pedal fully closed
+and fully open. The cursor gives a difference of 39.432 dB at 1016.05 Hz.
+The other targets are approximate readings from the plotted traces.
+Use the precision in the CSV to reproduce differences between software
+builds. The graph cannot resolve hundredths of a decibel.
+
+The digital proxy uses V4A through V3B followed by T3. Set bass and
+tone neutral, console drive 0.32, transformer drive 0.38, hysteresis 0.32
+and expression character 0.55. The physical measurement includes other
+components and cannot identify the individual stages. The preamp fit
+covers 20 Hz to 10 kHz at 48 kHz. Its placement and extrapolation above
+that band are provisional.
+
+- `preamp-levels.csv` sweeps 5 to 80 mV RMS using one level convention.
+  Section 21.3 reports typical distortion around 1% at 40 mV RMS, with
+  about 1.3% in one measurement. The lab solves for the digital peak
+  producing 1% at 1 kHz with the pedal open, summing H2 through H20.
+  This gives 0.05324 peak. It defines the horizontal scale for the
+  bench. It cannot validate the distortion curve, absolute conversion
+  to volts or bias of individual valves. The plugin keeps its gain
+  controls. No laboratory conversion runs in the audio callback.
+- `swell.csv` measures the fully open response relative to 1 kHz and
+  each position relative to fully open at the same frequency. Each
+  sinusoid settles for 250 ms before a 250 ms Hann projection. At the
+  cursor the model gives −39.26 dB. The five check frequencies have
+  RMS deviations of 0.38 dB open and 0.66 dB for heel relative to toe.
+  The latter peaks at 1.32 dB at 5 kHz. These checks reuse the same
+  graph. A second session and a continuous pedal recording remain due.
+  A separate regression checks rising output at 17 positions per tone.
+- For the heel fit use 20, 50, 100, 200, 1016.05 and 10000 Hz. The two
+  low sections share a pole at 54 Hz and a combined bass gain of 0.52525.
+  The mid and treble asymptotes are 0.00858 and 0.02695. The high shelf
+  pole is at 8300 Hz. These numbers are for character 0.55. Gains
+  interpolate from the floor toward unity with the existing provisional
+  travel curve. Character zero preserves a linear control and silence at
+  zero. Use output level zero for a mute independent of expression.
+- At the toe the existing DC blocker is followed by a 45 Hz high-pass
+  and a 12500 Hz shelf with a 10% direct share. This captures the
+  additional bass attenuation and avoids removing the key attack.
+  The 8-foot taper regression now measures the clean preamp separately
+  at each carrier. The key-click test keeps its original 15 dB minimum.
+
+### Generator and chords
+
+The busbar measurements include the preamp. Recalculate both `TAPER`
+and `KEY_TAPER` after response changes using `wheel-levels`, rebuild
+and run it again. The first pass proposes tables for the new response
+and reports measurements of the current tables. The second checks the
+tables actually shipped. The 91 busbar levels reproduce the median by
+construction. The independent path through 79 key contacts still differs
+by 2.23 dB RMS with 43 inside the published ranges. These contacts have
+not been used to correct the residuals, although some source instruments
+overlap with the impedance data.
+
+`key-residuals.csv` varies one impedance at a time while holding the
+centering and wire fixed. Only 31 of 79 ranges span zero error. Terminal
+48 has a 24 ohm wire and 29.704 ohm median source. Its −4.09 dB residual
+becomes −1.09 dB even at 85.64 ohms. Preserve this discrepancy for
+measurements through another contact and on another instrument.
+
+`shared-load.csv` compares the RMS of the two manuals played together
+against the aligned sum of separate renders. In the linear engine
+there is no shared-source loss. With drive, MIDI 60 on upper 8-foot and
+48 on lower 4-foot give −0.22 dB. Changing the lower note to 55 gives
+−0.07 dB. The two-wire column is a hypothetical resistive source feeding
+two parallel branches. It omits additional contacts and reactive loads.
+It predicts −2.82 dB on the shared pair. This is a testable hypothesis
+only. No automatic attenuation has been added. Match input levels on a
+real console before inferring source loading from output compression.
+
+### Percussion recovery
+
+`recharge.csv` fixes the second strike at three seconds and moves the
+first release, keeping generator phase identical across ten gaps. Use
+the first 50 ms peak relative to the 1600 ms gap. Both third/fast on C4
+and second/slow on G4 give −14.51, −4.95 and −0.31 dB after 25, 100
+and 400 ms. The earlier render probe varies generator phase. Its results
+are useful for comparison but include that variation.
+
+[Chapter 18](https://www.bymm.de/documents/00/Hammond_Technikhandbuch_Teil2_V2_20.pdf#page=142)
+estimates visible decay against a held tone. The 0.6 and 1.8 second
+figures describe neither a measured T60 nor capacitor recharge. Keep
+the provisional recharge time until repeated strikes with known release
+gaps and a separate legato control can be compared.
 
 ## Expression reference protocol
 

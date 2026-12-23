@@ -8,7 +8,15 @@ pub(crate) const EXPRESSION_SECTION_CAPACITANCE_PF: f32 = 60.0;
 pub(crate) const EXPRESSION_GRID_RESISTANCE_OHM: f32 = 15_000_000.0;
 pub(crate) const EXPRESSION_LOW_HZ: f32 =
     1.0 / (TAU * EXPRESSION_GRID_RESISTANCE_OHM * EXPRESSION_SECTION_CAPACITANCE_PF * 1.0e-12);
-pub(crate) const EXPRESSION_HIGH_HZ: f32 = 4_000.0;
+// Endpoint fit to the heel/toe ratio of B-3 #74763, Fig. 174.
+// Gains are slopes per unit of expression character. At the factory
+// setting (0.55) they give 0.525, 0.00858 and 0.02695 at the three
+// asymptotes. None of these is an individual component measurement.
+pub(crate) const HEEL_POLE_HZ: f32 = 54.0;
+pub(crate) const HEEL_BASS_GAIN: f32 = 0.955;
+pub(crate) const HEEL_MID_GAIN: f32 = 0.0156;
+pub(crate) const HEEL_TREBLE_GAIN: f32 = 0.049;
+pub(crate) const EXPRESSION_HIGH_HZ: f32 = 8_300.0;
 /// How much of the pedal's attenuation the low and the high band are spared
 /// at full expression character, against the middle band's. Provisional: the
 /// transfer between the moving and fixed plates is a calibration target.
@@ -47,6 +55,13 @@ pub(crate) const STAGE_MAKEUP: f32 = 3.2;
 /// asymmetric stages leave. Provisional: the capacitor values are not
 /// legible in the available scan.
 pub(crate) const DC_BLOCK_HZ: f32 = 18.0;
+// Additional A-to-G roll-off at full swell. These poles approximate
+// the measured chain as a whole. Their placement after V3B is provisional.
+pub(crate) const CONSOLE_RUMBLE_HZ: f32 = 45.0;
+pub(crate) const CONSOLE_ROLLOFF_HZ: f32 = 12_500.0;
+/// A small direct branch keeps a nonzero response at Nyquist. The
+/// treble beyond the last organ partial is poorly constrained by Fig. 174.
+pub(crate) const CONSOLE_TREBLE_LIMIT: f32 = 0.10;
 /// The range that character may take, with one meaning the values above.
 pub const STAGE_CHARACTER_RANGE: (f32, f32) = (0.0, 3.0);
 pub const STAGE_CHARACTER_DEFAULT: f32 = 1.0;
@@ -114,17 +129,18 @@ pub struct ConsoleElectronics {
     tone_control: f32,
     expression_character: f32,
     expression_state: f32,
-    expression_low_state: f32,
-    expression_high_state: f32,
+    swell: SwellNetwork,
     bass_state: f32,
     tone_state: f32,
+    rumble: TrapezoidalPole,
+    rolloff: TrapezoidalPole,
+    treble_limit: f32,
     dc_input: f32,
     dc_output: f32,
     asymmetries: [f32; 3],
     drive_shares: [f32; 3],
     stage_drive_gain: f32,
     stage_makeup: f32,
-    expression_high_hz: f32,
     expression_low_share: f32,
     expression_high_share: f32,
     expression_slew_s: f32,
@@ -147,10 +163,12 @@ impl ConsoleElectronics {
             tone_control: 0.0,
             expression_character: 0.55,
             expression_state: 1.0,
-            expression_low_state: 0.0,
-            expression_high_state: 0.0,
+            swell: SwellNetwork::new(sample_rate, model),
             bass_state: 0.0,
             tone_state: 0.0,
+            rumble: TrapezoidalPole::new(model[Knob::ConsoleRumbleHz], sample_rate),
+            rolloff: TrapezoidalPole::new(model[Knob::ConsoleRolloffHz], sample_rate),
+            treble_limit: model[Knob::ConsoleTrebleLimit],
             dc_input: 0.0,
             dc_output: 0.0,
             asymmetries: [
@@ -165,7 +183,6 @@ impl ConsoleElectronics {
             ],
             stage_drive_gain: model[Knob::StageDriveGain],
             stage_makeup: model[Knob::StageMakeup],
-            expression_high_hz: model[Knob::ExpressionHighHz],
             expression_low_share: model[Knob::ExpressionLowShare],
             expression_high_share: model[Knob::ExpressionHighShare],
             expression_slew_s: model[Knob::ExpressionSlewS],
@@ -256,27 +273,16 @@ impl ConsoleElectronics {
         // are driven, instead of applying a final digital volume multiplier.
         let pre_expression = self.stage_sample(ConsoleStage::V4A, equalized);
 
-        // Reduced three-band form of the capacitive expression network. The
-        // two expression-control sections use the documented 60 pF/section
-        // value and R34 (15 MOhm) sets a provisional low-band corner. The
-        // transfer between the moving and fixed plates, and the C17/C22/C24
-        // high shoulder, remain calibration targets.
-        let low_coefficient = one_pole(EXPRESSION_LOW_HZ, self.sample_rate);
-        let high_coefficient = one_pole(self.expression_high_hz, self.sample_rate);
-        self.expression_low_state += low_coefficient * (pre_expression - self.expression_low_state);
-        self.expression_high_state +=
-            high_coefficient * (pre_expression - self.expression_high_state);
-        let low = self.expression_low_state;
-        let high = pre_expression - self.expression_high_state;
-        let mid = pre_expression - low - high;
-
-        let linear_gain = self.expression_state;
-        let mid_gain =
-            linear_gain * (1.0 - self.expression_character * (1.0 - self.expression_state));
-        let compensation = linear_gain - mid_gain;
-        let low_gain = mid_gain + self.expression_low_share * compensation;
-        let high_gain = mid_gain + self.expression_high_share * compensation;
-        let expressed = low * low_gain + mid * mid_gain + high * high_gain;
+        let position = self.expression_state;
+        let compensation = self.expression_character * position * (1.0 - position);
+        let mid = position - compensation;
+        let expressed = self.swell.process(
+            pre_expression,
+            self.expression_character,
+            mid + self.expression_low_share * compensation,
+            mid,
+            mid + self.expression_high_share * compensation,
+        );
 
         // V4B follows the passive expression network. The AO-28 tone control
         // then applies a broad shelf above roughly 200 Hz before V3B. The
@@ -297,7 +303,9 @@ impl ConsoleElectronics {
         self.dc_input = amplified;
         self.dc_output = high_pass;
 
-        high_pass
+        let coupled = high_pass - self.rumble.process(high_pass);
+        let rolled = self.rolloff.process(coupled);
+        rolled + self.treble_limit * (coupled - rolled)
     }
 
     pub fn diagnostics(&self) -> ConsoleElectronicsDiagnostics {
@@ -312,12 +320,86 @@ impl ConsoleElectronics {
 
     pub fn reset(&mut self, expression: f32) {
         self.expression_state = expression;
-        self.expression_low_state = 0.0;
-        self.expression_high_state = 0.0;
+        self.swell.reset();
         self.bass_state = 0.0;
         self.tone_state = 0.0;
+        self.rumble.state = 0.0;
+        self.rolloff.state = 0.0;
         self.dc_input = 0.0;
         self.dc_output = 0.0;
+    }
+}
+
+/// Two low shelves and a high shelf. The two low sections split the
+/// gain equally. Their integrators see the unscaled input, so moving
+/// the pedal never reinterprets a stored sample at a new input gain.
+struct SwellNetwork {
+    low: [TrapezoidalPole; 2],
+    high: TrapezoidalPole,
+    heel: [f32; 3],
+}
+
+impl SwellNetwork {
+    fn new(rate: f32, model: &Model) -> Self {
+        Self {
+            low: [TrapezoidalPole::new(model[Knob::HeelPoleHz], rate); 2],
+            high: TrapezoidalPole::new(model[Knob::ExpressionHighHz], rate),
+            heel: [
+                model[Knob::HeelBassGain],
+                model[Knob::HeelMidGain],
+                model[Knob::HeelTrebleGain],
+            ],
+        }
+    }
+
+    fn process(&mut self, input: f32, character: f32, bass: f32, mid: f32, treble: f32) -> f32 {
+        // Preserve unity at the toe and a linear, fully muting pedal
+        // when character is zero. Intermediate travel is provisional.
+        let gain = |open: f32, floor: f32| open + (1.0 - open) * character * floor;
+        let bass = gain(bass, self.heel[0]);
+        let mid = gain(mid, self.heel[1]);
+        let treble = gain(treble, self.heel[2]);
+
+        let first = self.low[0].process(input);
+        let second = self.low[1].process(first);
+        // Expand (sqrt(mid) + (sqrt(bass) - sqrt(mid)) * L)^2.
+        let cross = crate::leslie_amp::sqrt(bass * mid);
+        let shaped = mid * input + (cross - mid) * 2.0 * (first - second) + (bass - mid) * second;
+        let top = shaped - self.high.process(shaped);
+        if mid == 0.0 {
+            return 0.0;
+        }
+        shaped + top * ((treble - mid) / mid)
+    }
+
+    fn reset(&mut self) {
+        for pole in &mut self.low {
+            pole.state = 0.0;
+        }
+        self.high.state = 0.0;
+    }
+}
+
+#[derive(Clone, Copy)]
+struct TrapezoidalPole {
+    coefficient: f32,
+    state: f32,
+}
+
+impl TrapezoidalPole {
+    fn new(hz: f32, rate: f32) -> Self {
+        let step = 0.5 * TAU * hz / rate;
+        Self {
+            coefficient: step / (1.0 + step),
+            state: 0.0,
+        }
+    }
+
+    fn process(&mut self, input: f32) -> f32 {
+        let delta = (input - self.state) * self.coefficient;
+        let output = self.state + delta;
+        self.state = output + delta;
+        output
     }
 }
 
@@ -390,8 +472,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn heel_position_reaches_silence_after_the_physical_slew() {
+    fn zero_character_still_reaches_silence_after_the_physical_slew() {
         let mut electronics = ConsoleElectronics::new(48_000.0);
+        assert!(electronics.set_expression_character(0.0));
         let mut maximum: f32 = 0.0;
         for index in 0..48_000 {
             let input = if index & 1 == 0 { 0.5 } else { -0.5 };

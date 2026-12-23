@@ -138,24 +138,61 @@ pub fn wiring() -> Result<Vec<Contact>, String> {
 
 /// Each wheel's source impedance in ohms: the median across the organs.
 pub fn source_impedance() -> Result<[f64; TONEWHEEL_COUNT], String> {
-    let mut ohms = [f64::NAN; TONEWHEEL_COUNT];
+    Ok(impedance_range()?.map(|[_, median, _]| median))
+}
+
+fn impedance_range() -> Result<[[f64; 3]; TONEWHEEL_COUNT], String> {
+    let mut table = [[f64::NAN; 3]; TONEWHEEL_COUNT];
     for fields in data_lines(include_str!("../data/source-impedance.csv")) {
-        let [wheel, median, _, _] = fields[..] else {
+        let [wheel, median, lowest, highest] = fields[..] else {
             return Err(format!("malformed impedance: {fields:?}"));
         };
         let wheel = number::<usize>(wheel)?;
         if !(1..=TONEWHEEL_COUNT).contains(&wheel) {
             return Err(format!("wheel {wheel} is outside the generator"));
         }
-        ohms[wheel - 1] = number(median)?;
+        table[wheel - 1] = [number(lowest)?, number(median)?, number(highest)?];
     }
-    if ohms
+    if table
         .iter()
-        .any(|value| !(value.is_finite() && *value > 0.0))
+        .any(|&[lo, mid, hi]| !(0. < lo && lo <= mid && mid <= hi && hi.is_finite()))
     {
-        return Err("the impedances do not cover every wheel".to_owned());
+        return Err("invalid or incomplete impedance range".into());
     }
-    Ok(ohms)
+    Ok(table)
+}
+
+/// Hold the original centering fixed and vary one source impedance
+/// at a time. These are possible shifts in an individual path, never
+/// per-wheel level corrections or independent confidence intervals.
+pub fn key_residuals(manual: &Readings, distance: &Distance) -> Result<String, String> {
+    let ranges = impedance_range()?;
+    let contacts = wiring()?;
+    let mut result = String::from(
+        "terminal,key,drawbar,wire_ohms,source_ohms,residual_db,residual_low_z_db,residual_high_z_db\n",
+    );
+    for &(terminal, level, [median, ..]) in &distance.per_wheel {
+        let (key, bus) = manual.paths[terminal - manual.first_wheel].ok_or("key path missing")?;
+        let wire = contacts
+            .iter()
+            .find(|c| c.key == key && c.drawbar == bus && c.wheel + 1 == terminal)
+            .ok_or("reading does not match the wiring")?
+            .ohms;
+        let [lo, z, hi] = ranges[terminal - 1];
+        let taper = |source: f64| source / (source + wire);
+        let residual = level - median;
+        let moved = |source| residual + decibels(taper(source) / taper(z));
+        writeln!(
+            result,
+            "{terminal},{},{},{wire},{z},{residual:.4},{:.4},{:.4}",
+            key + 1,
+            bus + 1,
+            moved(lo),
+            moved(hi)
+        )
+        .unwrap();
+    }
+    Ok(result)
 }
 
 /// What each contact lets through of its wheel, Z / (Z + R), before it is
@@ -561,6 +598,23 @@ mod tests {
             "{:.2} dB rms from the key readings",
             distance.rms_db
         );
+    }
+
+    #[test]
+    fn full_impedance_span_does_not_explain_the_terminal_48_shortfall() {
+        let readings = manual().unwrap();
+        let distance = distance(&engine_through_keys(&readings).unwrap(), &readings);
+        let report = key_residuals(&readings, &distance).unwrap();
+        assert_eq!(report.lines().count(), 80);
+        let row = report
+            .lines()
+            .find(|line| line.starts_with("48,29,2,"))
+            .unwrap();
+        let errors: Vec<f64> = row.split(',').skip(5).map(|s| s.parse().unwrap()).collect();
+        let [nominal, low, high] = errors[..] else {
+            panic!("bad column count")
+        };
+        assert!(low < nominal && nominal < high && high < 0.);
     }
 
     /// The distance is measured from the shape, not the level.
