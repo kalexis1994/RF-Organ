@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Four microphone perspectives driven by the same processor and MIDI.
+//! Microphone perspectives driven by the same processor and MIDI.
 
 use crate::{
     captures::SAMPLE_RATE,
@@ -10,7 +10,7 @@ use crate::{
 };
 use rf_organ_dsp::ScannerMode;
 use rf_organ_plugin::{RotaryScene, SCANNER_MODE, rotary_scenes};
-use serde_json::json;
+use serde_json::{Value, json};
 use std::{error::Error, fmt::Write, fs, path::Path};
 
 struct Passage {
@@ -72,6 +72,54 @@ fn render(scene: &RotaryScene, passage: &Passage) -> Result<Vec<f32>, Box<dyn Er
     )
 }
 
+// Derive both blind tests from the same level-matched PCM. Filtering
+// profiles and audio by the same indices keeps the reveal key aligned.
+fn write_page(
+    path: &Path,
+    group: &[RotaryScene],
+    passages: &[Value],
+    ids: &[&str],
+) -> Result<(), Box<dyn Error>> {
+    let indices = ids
+        .iter()
+        .map(|id| {
+            group
+                .iter()
+                .position(|scene| scene.id == *id)
+                .ok_or("Unknown rotary scene")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let profiles: Vec<_> = indices
+        .iter()
+        .map(|&index| {
+            let s = &group[index];
+            json!({"id":s.id,"name":s.name,"description":s.description})
+        })
+        .collect();
+    let audio: Vec<_> = passages
+        .iter()
+        .map(|passage| {
+            let clips: Vec<_> = indices
+                .iter()
+                .map(|&index| &passage["clips"][index])
+                .collect();
+            json!({"id":passage["id"],"name":passage["name"],"cue":passage["cue"],"clips":clips})
+        })
+        .collect();
+    let data = json!({"version":env!("CARGO_PKG_VERSION"),"rate":SAMPLE_RATE,"profiles":profiles,"passages":audio});
+    let html = include_str!("rotary_space/listen.html")
+        .replace(
+            "/* PLAYER_SCRIPT */",
+            include_str!("rotary_space/listen.js"),
+        )
+        .replace(
+            "/* SESSION_DATA */",
+            &data.to_string().replace('<', "\\u003c"),
+        );
+    fs::write(path, html)?;
+    Ok(())
+}
+
 pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
     let raw = directory.join("raw");
     fs::create_dir_all(&raw)?;
@@ -113,22 +161,18 @@ pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
         audio.push(json!({"id":passage.id,"name":passage.name,"cue":passage.cue,"clips":clips}));
     }
     fs::write(directory.join("spatial.csv"), stats)?;
-    let profiles = group.map(|s| json!({"id":s.id,"name":s.name,"description":s.description}));
-    let data = json!({"version":env!("CARGO_PKG_VERSION"),"rate":SAMPLE_RATE,"profiles":profiles,"passages":audio});
-    let html = include_str!("rotary_space/listen.html")
-        .replace(
-            "/* PLAYER_SCRIPT */",
-            include_str!("rotary_space/listen.js"),
-        )
-        .replace(
-            "/* SESSION_DATA */",
-            &data.to_string().replace('<', "\\u003c"),
-        );
-    fs::write(directory.join("listen.html"), html)?;
+    let ids: Vec<_> = group.iter().map(|s| s.id).collect();
+    write_page(&directory.join("listen.html"), &group, &audio, &ids)?;
+    write_page(
+        &directory.join("twin-room.html"),
+        &group,
+        &audio,
+        &["twin-sides", "room-arc", "twin-room"],
+    )?;
     println!(
         "RF_ORGAN_ROTARY_SPACE path={} scenes={} passages={}",
         directory.display(),
-        profiles.len(),
+        group.len(),
         audio.len()
     );
     Ok(())

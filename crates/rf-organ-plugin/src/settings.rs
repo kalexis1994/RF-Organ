@@ -785,9 +785,9 @@ impl Group {
 ///
 /// Player Sessions adds four performance registrations. Rotary Space
 /// uses one registration throughout so only microphone and reflection
-/// settings change when the player switches between the four scenes.
-pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 29] {
-    let [center, front, sides, room] = crate::rotary_scenes();
+/// settings change when the player switches between scenes.
+pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 30] {
+    let [center, front, sides, room, twin_room] = crate::rotary_scenes();
     let straight = Settings::default();
     let third_percussion = |volume| Settings {
         percussion_enabled: true,
@@ -1115,6 +1115,7 @@ pub fn presets() -> [(&'static str, &'static str, &'static str, Settings); 29] {
         front.program(),
         sides.program(),
         room.program(),
+        twin_room.program(),
     ]
 }
 

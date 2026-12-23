@@ -444,6 +444,21 @@
         "stereo"
       ],
       "description": "Two front pairs with stronger early reflections and a softer stereo sweep."
+    },
+    {
+      "id": "twin-room",
+      "name": "Twin Room",
+      "bank": "rotary-space",
+      "editable": false,
+      "category": "Organ",
+      "order": 4,
+      "tags": [
+        "tonewheel",
+        "rotary",
+        "chorus",
+        "stereo"
+      ],
+      "description": "Side microphones on both rotors with the stronger early reflections of Room Arc."
     }
   ]
 }

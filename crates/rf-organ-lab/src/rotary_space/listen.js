@@ -7,7 +7,7 @@ for (let i = order.length-1; i>0; --i) {
     const j = Math.floor(Math.random()*(i+1));
     [order[i],order[j]] = [order[j],order[i]];
 }
-const letters = "ABCD";
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".slice(0,profiles.length);
 let selected = 0, passage = 1, revealed = false;
 let context, master, playback, frame, busy = false;
 const tracks = new Map();
@@ -197,7 +197,7 @@ byId("save").onclick=()=>{
     const key=Object.fromEntries(order.map((id,i)=>[letters[i],profiles[id].name]));
     const info={version,key,notes:byId("notes").value};
     const link=document.createElement("a");
-    link.download="Rotary-Space-"+version+".json";
+    link.download="Rotary-Space-"+version+"-"+profiles.length+"-setups.json";
     link.href=URL.createObjectURL(new Blob([JSON.stringify(info,null,2)],{type:"application/json"}));
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),5000);

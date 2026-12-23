@@ -16,7 +16,7 @@ impl RotaryScene {
     }
 }
 
-pub fn rotary_scenes() -> [RotaryScene; 4] {
+pub fn rotary_scenes() -> [RotaryScene; 5] {
     let reference = Settings {
         rotary_mode: RotaryMode::Chorale,
         scanner_mode: ScannerMode::Chorus3,
@@ -25,6 +25,17 @@ pub fn rotary_scenes() -> [RotaryScene; 4] {
     let front = Settings {
         rotary_drum_mic_spacing: 0.32,
         ..reference
+    };
+    let sides = Settings {
+        rotary_drum_mic_sides: true,
+        ..reference
+    };
+    let room = Settings {
+        rotary_horn_mic_sides: false,
+        rotary_horn_mic_distance: 0.46,
+        rotary_horn_mic_spacing: 0.4,
+        rotary_reflections: 0.62,
+        ..front
     };
     [
         RotaryScene {
@@ -43,22 +54,44 @@ pub fn rotary_scenes() -> [RotaryScene; 4] {
             id: "twin-sides",
             name: "Twin Sides",
             description: "Opposing microphones at the sides of both rotors for a wider sweep.",
-            settings: Settings {
-                rotary_drum_mic_sides: true,
-                ..reference
-            },
+            settings: sides,
         },
         RotaryScene {
             id: "room-arc",
             name: "Room Arc",
             description: "Two front pairs with stronger early reflections and a softer stereo sweep.",
+            settings: room,
+        },
+        RotaryScene {
+            id: "twin-room",
+            name: "Twin Room",
+            description: "Side microphones on both rotors with the stronger early reflections of Room Arc.",
             settings: Settings {
-                rotary_horn_mic_sides: false,
-                rotary_horn_mic_distance: 0.46,
-                rotary_horn_mic_spacing: 0.4,
-                rotary_reflections: 0.62,
-                ..front
+                rotary_reflections: room.rotary_reflections,
+                ..sides
             },
         },
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn twin_room_only_changes_the_reflections_of_twin_sides() {
+        let [_, _, sides, room, combined] = rotary_scenes();
+        assert_eq!(combined.id, "twin-room");
+        assert_ne!(
+            room.settings.rotary_reflections,
+            sides.settings.rotary_reflections
+        );
+        assert_eq!(
+            combined.settings,
+            Settings {
+                rotary_reflections: room.settings.rotary_reflections,
+                ..sides.settings
+            }
+        );
+    }
 }

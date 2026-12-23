@@ -26,6 +26,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #passages button[aria-pressed=true],#mono[aria-pressed=true]{background:#223630;color:var(--mint);border-color:#70b9a3}
 .deck{display:grid;grid-template-columns:1.7fr 1fr;border:1px solid #464741;border-radius:14px;background:#202221;padding:18px;gap:19px;align-items:center}
 #choices{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0 18px}
+#choices button:last-child:nth-child(odd){grid-column:1/-1}
 #choices button{padding:11px 2px;font-weight:620;font-size:14px}
 #choices b{display:block;font:34px/1.2 Georgia,serif}
 canvas{display:block;width:100%;background:#101b18;border:1px solid #365049;border-radius:9px;aspect-ratio:1.12}
@@ -51,7 +52,7 @@ label,#message{font-size:14px;color:var(--muted)}
 <main>
 <header><span>RF-Organ &nbsp; / &nbsp; Listening room</span><span>888 &nbsp; · &nbsp; 48 kHz</span></header>
 <h1>Rotary Space</h1>
-<p>Four microphone setups. One performance. Choose a letter and press Play. Switch with A–D while the chord rings.</p>
+<p>Choose a letter and press Play. Switch with the letter keys while the chord rings.</p>
 <div id="passages" role="group" aria-label="Passage"></div>
 <p id="cue"></p>
 <div class="deck">
