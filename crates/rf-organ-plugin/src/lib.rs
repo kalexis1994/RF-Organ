@@ -2,9 +2,13 @@
 //! RackForge adapter for the RF-Organ physical-model instrument.
 
 mod character_scenes;
+mod drawbar_source;
+use drawbar_source::{DRAWBAR_SOURCE, PresetDrawbars};
 mod pedal;
 mod player_sessions;
 mod rotary_scenes;
+mod rotary_switches;
+use rotary_switches::{ROTARY_BRAKE, ROTARY_ENABLED, ROTARY_FAST_HOLD, RotarySwitches};
 mod settings;
 
 pub use character_scenes::character_scenes;
@@ -78,12 +82,14 @@ fn decibels_of(gain: f64) -> f64 {
 pub struct RfOrganProcessor {
     engine: Option<Box<OrganEngine>>,
     settings: Settings,
+    preset_drawbars: Option<PresetDrawbars>,
     /// The speed the rotors go back to when CC 4 lets them go: the program's,
     /// until CC 1 throws the switch to another one.
     rotary_speed: RotaryMode,
     /// The mode the cabinet was last put in, by a program, a control or
     /// MIDI: the sustain pedal needs to know whether the rotors are stopped.
     rotary_engaged: RotaryMode,
+    rotary_switches: RotarySwitches,
     pedal: SpeedPedal,
     /// How many frames an alternating press has to be held to stop the
     /// rotors, at the rate the engine was prepared for.
@@ -97,9 +103,11 @@ impl RfOrganProcessor {
         if !settings.valid() {
             return false;
         }
+        self.preset_drawbars = None;
         self.settings = settings;
         self.rotary_speed = settings.rotary_mode;
         self.rotary_engaged = settings.rotary_mode;
+        self.rotary_switches = RotarySwitches::new(settings.rotary_mode);
         self.pedal.cancel_hold();
         if let Some(engine) = &mut self.engine {
             settings.apply(engine);
@@ -110,9 +118,8 @@ impl RfOrganProcessor {
     /// Puts the cabinet in `mode`, remembering it for the sustain pedal.
     fn engage_rotary(&mut self, mode: RotaryMode) {
         self.rotary_engaged = mode;
-        if let Some(engine) = &mut self.engine {
-            engine.set_rotary_mode(mode);
-        }
+        self.rotary_switches.remember(mode);
+        self.refresh_rotary_mode();
     }
 
     /// The speed switch on CC 1: below the middle is Chorale.
@@ -283,6 +290,7 @@ impl Processor for RfOrganProcessor {
             return false;
         };
         self.settings.apply(&mut engine);
+        engine.set_rotary_mode(self.sounding_rotary_mode());
         self.engine = Some(Box::new(engine));
         self.hold_frames = (rate * HOLD_TO_BRAKE_S).round().max(1.0) as u32;
         self.maximum_frames = frames;
@@ -291,12 +299,30 @@ impl Processor for RfOrganProcessor {
     }
 
     fn set_parameter(&mut self, index: u32, value: f64) -> bool {
+        if matches!(index, ROTARY_ENABLED | ROTARY_BRAKE | ROTARY_FAST_HOLD) {
+            return self.set_rotary_switch(index, value);
+        }
+        if index == DRAWBAR_SOURCE {
+            return self.select_drawbar_source(value);
+        }
+        if index == REGISTRATION && self.preset_drawbars.is_some() {
+            if self.settings.with_parameter(index, value).is_none() {
+                return false;
+            }
+            self.select_drawbar_source(0.0);
+        }
         let Some(settings) = self.settings.with_parameter(index, value) else {
             return false;
         };
         self.settings = settings;
         if index == ROTARY_MODE {
-            self.rotary_speed = settings.rotary_mode;
+            self.rotary_switches.fast_held = false;
+            self.rotary_switches.remember(settings.rotary_mode);
+            self.rotary_speed = if settings.rotary_mode == RotaryMode::Brake {
+                self.rotary_switches.resume_speed()
+            } else {
+                settings.rotary_mode
+            };
             self.rotary_engaged = settings.rotary_mode;
             self.pedal.cancel_hold();
         }
@@ -309,19 +335,32 @@ impl Processor for RfOrganProcessor {
     fn get_parameter(&self, index: u32) -> Option<f64> {
         // Live views follow the cabinet, including temporary MIDI overrides.
         // save_state still serializes the program's rotary setting.
-        if index == ROTARY_MODE {
-            return Some(f64::from(self.rotary_engaged as u8));
+        match index {
+            ROTARY_MODE => return Some(f64::from(self.sounding_rotary_mode() as u8)),
+            ROTARY_ENABLED => {
+                return Some(f64::from(self.sounding_rotary_mode() != RotaryMode::Off));
+            }
+            ROTARY_BRAKE => {
+                return Some(f64::from(self.sounding_rotary_mode() == RotaryMode::Brake));
+            }
+            ROTARY_FAST_HOLD => return Some(f64::from(self.rotary_switches.fast_held)),
+            _ => {}
+        }
+        if index == DRAWBAR_SOURCE {
+            return Some(f64::from(self.preset_drawbars.is_some()));
         }
         self.settings.parameter(index)
     }
 
     fn reset(&mut self) {
+        self.select_drawbar_source(0.0);
         if let Some(engine) = &mut self.engine {
             engine.reset();
             self.settings.apply(engine);
         }
         self.rotary_speed = self.settings.rotary_mode;
         self.rotary_engaged = self.settings.rotary_mode;
+        self.rotary_switches = RotarySwitches::new(self.settings.rotary_mode);
         self.pedal = SpeedPedal::default();
     }
 
@@ -336,11 +375,9 @@ impl Processor for RfOrganProcessor {
         let destination = destination.get_mut(..STATE_BYTES)?;
         destination[..4].copy_from_slice(b"RFOR");
         destination[4..8].copy_from_slice(&STATE_VERSION.to_le_bytes());
+        let saved = self.program_settings();
         for index in 0..PARAMETER_COUNT as u32 {
-            let value = self
-                .settings
-                .parameter(index)
-                .expect("fixed parameter schema");
+            let value = saved.parameter(index).expect("fixed parameter schema");
             let offset = 8 + index as usize * 8;
             destination[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
         }
@@ -509,9 +546,18 @@ impl Processor for RfOrganProcessor {
                         && event.value > 65_535)
             })
             || parameters.iter().any(|event| {
-                self.settings
-                    .with_parameter(event.index, event.value)
-                    .is_none()
+                if matches!(
+                    event.index,
+                    ROTARY_ENABLED | ROTARY_BRAKE | ROTARY_FAST_HOLD
+                ) {
+                    !matches!(event.value, 0.0 | 1.0)
+                } else if event.index == DRAWBAR_SOURCE {
+                    !matches!(event.value, 0.0 | 1.0 | 2.0)
+                } else {
+                    self.settings
+                        .with_parameter(event.index, event.value)
+                        .is_none()
+                }
             })
         {
             return;

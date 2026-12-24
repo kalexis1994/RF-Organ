@@ -1109,6 +1109,53 @@
       "kind": { "type": "float", "minimum": 0.0, "maximum": 1.0, "default": 0.0, "step": 0.001 },
       "flags": { "automatable": true },
       "suggested_control": "knob"
+    },
+    {
+      "index": 101,
+      "id": "drawbar-source",
+      "name": "Drawbar Source",
+      "page": "organ",
+      "order": 29,
+      "kind": {
+        "type": "enum", "default": 0,
+        "choices": [
+          { "value": 0, "name": "Preset" },
+          { "value": 1, "name": "Live" },
+          { "value": 2, "name": "Sync" }
+        ]
+      },
+      "flags": { "automatable": false },
+      "suggested_control": "knob"
+    },
+    {
+      "index": 102,
+      "id": "rotary-enabled",
+      "name": "Leslie",
+      "page": "rotary",
+      "order": 26,
+      "kind": { "type": "boolean", "default": false },
+      "flags": { "automatable": false },
+      "suggested_control": "toggle"
+    },
+    {
+      "index": 103,
+      "id": "rotary-brake",
+      "name": "Brake",
+      "page": "rotary",
+      "order": 27,
+      "kind": { "type": "boolean", "default": false },
+      "flags": { "automatable": false },
+      "suggested_control": "toggle"
+    },
+    {
+      "index": 104,
+      "id": "rotary-fast-hold",
+      "name": "Fast Hold",
+      "page": "rotary",
+      "order": 28,
+      "kind": { "type": "boolean", "default": false },
+      "flags": { "automatable": false },
+      "suggested_control": "toggle"
     }
   ],
   "semantic_controls": [
