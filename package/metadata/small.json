@@ -29,12 +29,37 @@
     {"id": "scanner-c3", "label": "C3", "parameter": "scanner-mode", "choice": 6, "color": "violet"}
   ],
   "home": {
-    "layout": "dashboard",
-    "components": [
-      { "type": "drawbars", "page": "organ", "bank": "Upper B" },
-      { "type": "indicator", "parameter": "drawbar-source", "label": "Bars" },
-      { "type": "indicator", "parameter": "rotary-mode", "label": "Rotary" },
-      { "type": "indicator", "parameter": "percussion-enabled", "label": "Perc" }
+    "layout": "instrument",
+    "sections": [
+      {"title": "Drawbars", "diagram": "drawbars", "controls": [
+        {"parameter": "drawbar-16", "label": "Upper B"},
+        {"parameter": "drawbar-source", "label": "Bars"},
+        {"parameter": "rotary-mode", "label": "Rotary"},
+        {"parameter": "percussion-enabled", "label": "Perc"}
+      ]},
+      {"title": "Percussion", "short_title": "Perc", "diagram": "rockers", "controls": [
+        {"parameter": "percussion-enabled", "label": "Perc"},
+        {"parameter": "percussion-volume", "label": "Vol"},
+        {"parameter": "percussion-decay", "label": "Decay"},
+        {"parameter": "percussion-harmonic", "label": "Harm"}
+      ]},
+      {"title": "Vibrato", "diagram": "scanner", "controls": [
+        {"parameter": "scanner-mode", "label": "Vib/Ch"},
+        {"parameter": "upper-scanner", "label": "Upper"},
+        {"parameter": "lower-scanner", "label": "Lower"}
+      ]},
+      {"title": "Rotary", "diagram": "rotor", "controls": [
+        {"parameter": "rotary-mode", "label": "Speed"},
+        {"parameter": "rotary-amp-drive", "label": "Drive"},
+        {"parameter": "rotary-horn-mic-spacing", "label": "Width"},
+        {"parameter": "rotary-reflections", "label": "Room"}
+      ]},
+      {"title": "Console", "diagram": "dials", "controls": [
+        {"parameter": "leakage", "label": "Leak"},
+        {"parameter": "key-click", "label": "Click"},
+        {"parameter": "console-drive", "label": "Drive"},
+        {"parameter": "transformer-drive", "label": "Iron"}
+      ]}
     ]
   },
   "menu": {
