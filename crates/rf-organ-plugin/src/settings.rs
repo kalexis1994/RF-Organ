@@ -1255,6 +1255,10 @@ mod tests {
                 "runtime.json",
                 include_str!("../../../package/metadata/runtime.json"),
             ),
+            (
+                "small.json",
+                include_str!("../../../package/metadata/small.json"),
+            ),
             ("play.html", include_str!("../../../package/web/play.html")),
             ("style.css", include_str!("../../../package/web/style.css")),
             (

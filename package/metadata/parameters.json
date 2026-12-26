@@ -1130,7 +1130,7 @@
     {
       "index": 102,
       "id": "rotary-enabled",
-      "name": "Leslie",
+      "name": "Rotary",
       "page": "rotary",
       "order": 26,
       "kind": { "type": "boolean", "default": false },

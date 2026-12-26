@@ -3,7 +3,7 @@
   "plugin_id": "org.rackforge.organ",
   "live_parameters": ["rotary-mode", "rotary-enabled", "rotary-brake", "rotary-fast-hold", "scanner-mode", "drawbar-source", "registration", "drawbar-16", "drawbar-5-1-3", "drawbar-8", "drawbar-4", "drawbar-2-2-3", "drawbar-2", "drawbar-1-3-5", "drawbar-1-1-3", "drawbar-1"],
   "actions": [
-    {"id": "rotary-power", "label": "Leslie", "parameter": "rotary-enabled", "color": "white"},
+    {"id": "rotary-power", "label": "Rotary", "parameter": "rotary-enabled", "color": "white"},
     {"id": "rotary-brake", "label": "Brake", "parameter": "rotary-brake", "color": "red"},
     {"id": "rotary-speed", "selector": "rotary-mode", "cases": [
       {"choice": 0, "target": {"label": "Speed", "parameter": "rotary-mode", "choice": 2, "alternate": 3, "color": "blue"}},

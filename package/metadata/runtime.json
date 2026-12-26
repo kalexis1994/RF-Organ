@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
   "id": "org.rackforge.organ",
-  "version": "0.53.5-dev.2",
+  "version": "0.53.5",
   "state_version": 25
 }
